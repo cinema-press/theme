@@ -99,7 +99,9 @@ $available_proposer_types = array_filter( $available_proposer_types, function ( 
     <aside class="has-background-text pt-1 pb-3 mt-5">
         <div class="content mt-3 content-container">
             <?php
-            $proposers = rwmb_meta( 'proposed_by' );
+            $proposers = array_map( function ( $item ) {
+                return intval( $item );
+            }, rwmb_meta( 'proposed_by' ) );
             if ( count( $proposers ) === 1 ) {
                 $proposed_by_str = sprintf(/* translators: %s is the name of the proposer */ __( "This movie was proposed by %s", 'cinema-press-theme' ), get_the_title( $proposers[0] ) );
             } else {
@@ -131,7 +133,7 @@ $available_proposer_types = array_filter( $available_proposer_types, function ( 
                                     ),
                                     array(
                                             'key'     => 'proposed_by',
-                                            'value'   => [ $proposers[0] ],
+                                            'value'   => $proposers,
                                             'compare' => 'IN'
                                     )
                             ),
@@ -161,7 +163,7 @@ $available_proposer_types = array_filter( $available_proposer_types, function ( 
                     <?php
                     $query = new WP_Query( array(
                             'post_type'      => 'screening',
-                            'posts_per_page' => 10,
+                            'posts_per_page' => count($proposers) * 3,
                             'post__not_in'   => array( $post->ID ),
                             'meta_query'     => array(
                                     'relation' => 'AND',
