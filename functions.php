@@ -221,6 +221,38 @@ add_action( 'wp_head', function () {
 
 add_filter( 'show_admin_bar', '__return_false' );
 
-add_action('send_headers', function () {
-	header('X-CinemaPress-Theme-Version: ' . wp_get_theme()->get('Version'));
-});
+add_action( 'send_headers', function () {
+	header( 'X-CinemaPress-Theme-Version: ' . wp_get_theme()->get( 'Version' ) );
+} );
+
+add_filter( 'pre_get_document_title', function ( $title ) {
+	$sep = apply_filters( 'document_title_separator', '-' );
+
+	if ( is_front_page() ) {
+		return get_bloginfo( 'name' ) . " $sep " . get_bloginfo( 'description' );
+	}
+
+	if ( is_singular( 'screening' ) ) {
+		$movie       = Screening::movie( get_post() );
+		$movie_title = Movie::title( $movie->ID );
+		$start_time  = Screening::screening_start( get_post(), CINEMA_PRESS__DATE_FORMAT );
+
+		return sprintf( __( '%1$s on %2$s', 'cinema-press-theme' ), $movie_title, $start_time ) . " $sep " . get_bloginfo( 'name' );
+	}
+
+	if ( is_singular( 'team_member' ) ) {
+		return sprintf( __( 'Our teamie %1$s', 'cinema-press-theme' ), get_the_title( get_post() ) ) . " $sep " . get_bloginfo( 'name' );
+	}
+
+	if ( is_singular('cooperation_partner') ) {
+		return sprintf( __('Our cooperations with %1$s', 'cinema-press-theme'), get_the_title( get_post() ) ) . " $sep " . get_bloginfo( 'name' );
+	}
+
+	if (is_singular('sponsor')) {
+		return sprintf(__('Our sponsor: %1$s', 'cinemas-press-theme'), get_the_title( get_post() ) ). " $sep " . get_bloginfo( 'name' );
+	}
+
+	if (is_post_type_archive(''))
+
+	return "";
+} );
