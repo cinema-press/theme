@@ -85,10 +85,8 @@ if ( $post !== null ):
         $sorted_screenings = array();
         foreach ( $query->posts as $post ) :
             $screening_date                                        = date_create( rwmb_get_value( 'screening_start', [ 'format' => 'd.m.Y H:i:s' ], $post->ID ) );
-            $sorted_screenings[ $screening_date->format( 'n' ) ][] = $post;
+            $sorted_screenings[ $screening_date->format( 'F' ) ][] = $post;
         endforeach;
-
-        ksort( $sorted_screenings );
         ?>
 
         <?php if ( empty( $sorted_screenings ) ): ?>
@@ -99,9 +97,9 @@ if ( $post !== null ):
         <?php else: ?>
             <div class="content mt-6">
                 <h2><?= esc_html__( 'The Semester Programme', 'cinema-press-theme' ) ?></h2>
-                <?php foreach ( $sorted_screenings as $month => $screenings ): $monthObj = date_create_from_format( '!m', $month ); ?>
+                <?php foreach ( $sorted_screenings as $month => $screenings ):  ?>
                     <div class="movie-list mb-5">
-                        <p class="movie-list-title mb-0"><?= esc_html__( $monthObj->format( "F" ) ) ?></p>
+                        <p class="movie-list-title mb-0"><?= esc_html__( $month ) ?></p>
                         <div class="movie-list-entries">
                             <?php foreach ( $screenings as $post ): setup_postdata( $post ); ?>
                                 <a href="<?php the_permalink(); ?>"
