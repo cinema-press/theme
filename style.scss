@@ -162,6 +162,8 @@ h6 {
 
 .movie-list, .proposal-list {
 
+  flex-basis: 66%;
+
   .movie-list-title, .proposal-list-title {
     font-family: var(--heading-font), sans-serif;
     text-transform: uppercase;

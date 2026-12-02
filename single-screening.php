@@ -153,7 +153,6 @@ $available_proposer_types = array_filter( $available_proposer_types, function ( 
                 <div class="">
                     <div class="multiple-proposers"
                          style="overflow-x: auto; width: 100%;">
-
                         <?php foreach ( $proposers as $proposer ): ?>
                             <div class="proposing-teamie is-align-content-center">
                                 <?php echo get_the_post_thumbnail( $proposer ); ?>
@@ -180,7 +179,6 @@ $available_proposer_types = array_filter( $available_proposer_types, function ( 
                             ),
                             'orderby'        => 'rand',
                     ) );
-
                     if ( $query->have_posts() ):
                         get_template_part( 'templates/screening-list', args: [
                                 "title"             => esc_html__( 'Other proposals', 'cinema-press-theme' ),

@@ -162,6 +162,9 @@ if ( $post !== null ):
     </style>
     <article id="team-intro" class="py-3">
         <div class="content-container content">
+            <?php if ( get_theme_mod( 'team_block_image' ) ): ?>
+
+            <?php endif; ?>
             <h2><?= get_theme_mod( 'team_block_title' ) ?></h2>
             <?= apply_filters( 'the_content', get_theme_mod( 'team_block_text' ) ) ?>
             <a class="button is-outlined is-fullwidth is-uppercase font-heading has-text-weight-extrabold py-2 is-size-5"
@@ -173,11 +176,82 @@ if ( $post !== null ):
 
 <?php endif; ?>
 
-<?php
-echo "<!--";
-var_dump( date( 'Y-m-d H:i:s' ) );
-var_dump( $query );
-var_dump( $query->posts );
-echo "-->";
-?>
+<?php if ( in_array( "team", get_theme_mod( 'displayed_blocks', [] ) ) ): ?>
+    <style>
+        #location-info {
+            --bulma-body-color: <?= get_theme_mod('location_block_text_color', 'inherit') ?>;
+            --bulma-body-background-color: <?= get_theme_mod('location_block_background', 'inherit') ?>;
+            --bulma-content-heading-color: var(--bulma-body-color) !important;
+
+            background: var(--bulma-body-background-color);
+            color: var(--bulma-body-color);
+
+            .content {
+                --bulma-content-heading-color: var(--bulma-body-color) !important;
+
+            }
+
+        }
+
+        @media (prefers-color-scheme: dark) {
+            #location-info {
+                --bulma-body-color: <?= get_theme_mod('location_block_text_color_dark', 'inherit') ?>;
+                --bulma-body-background-color: <?= get_theme_mod('location_block_background_dark', 'inherit') ?>;
+            }
+        }
+    </style>
+    <article id="location-info" class="py-3">
+        <div class="content-container content">
+            <?php if ( get_theme_mod( 'location_block_image' ) ): ?>
+
+            <?php endif; ?>
+            <h2><?= get_theme_mod( 'location_block_title' ) ?></h2>
+            <?= apply_filters( 'the_content', get_theme_mod( 'location_block_text' ) ) ?>
+            <a class="button is-outlined is-fullwidth is-uppercase font-heading has-text-weight-extrabold py-2 is-size-5"
+               href="<?= get_post_permalink(get_theme_mod( 'location_detail_page' )) ?>">
+                <?= esc_html__( 'More about our location', 'cinema-press-theme' ) ?>
+            </a>
+        </div>
+    </article>
+
+<?php endif; ?>
+<?php if ( in_array( "cooperations", get_theme_mod( 'displayed_blocks', [] ) ) ): ?>
+    <style>
+        #cooperation-info {
+            --bulma-body-color: <?= get_theme_mod('coop_block_text_color', 'inherit') ?>;
+            --bulma-body-background-color: <?= get_theme_mod('coop_block_background', 'inherit') ?>;
+            --bulma-content-heading-color: var(--bulma-body-color) !important;
+
+            background: var(--bulma-body-background-color);
+            color: var(--bulma-body-color);
+
+            .content {
+                --bulma-content-heading-color: var(--bulma-body-color) !important;
+
+            }
+
+        }
+
+        @media (prefers-color-scheme: dark) {
+            #cooperation-info {
+                --bulma-body-color: <?= get_theme_mod('coop_block_text_color_dark', 'inherit') ?>;
+                --bulma-body-background-color: <?= get_theme_mod('coop_block_text_color_dark', 'inherit') ?>;
+            }
+        }
+    </style>
+    <article id="cooperation-info" class="py-3">
+        <div class="content-container content">
+            <?php if ( get_theme_mod( 'coop_block_image' ) ): ?>
+
+            <?php endif; ?>
+            <h2><?= get_theme_mod( 'coop_block_title' ) ?></h2>
+            <?= apply_filters( 'the_content', get_theme_mod( 'coop_block_text' ) ) ?>
+            <a class="button is-outlined is-fullwidth is-uppercase font-heading has-text-weight-extrabold py-2 is-size-5"
+               href="<?= get_post_type_archive_link('cooperation_partner') ?>">
+                <?= esc_html__( 'More about our location', 'cinema-press-theme' ) ?>
+            </a>
+        </div>
+    </article>
+
+<?php endif; ?>
 <?php get_footer(); ?>

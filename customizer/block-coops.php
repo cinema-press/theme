@@ -4,6 +4,7 @@ namespace inc\customizer;
 
 use WP_Customize_Color_Control;
 use WP_Customize_Manager;
+use WP_Customize_Media_Control;
 
 require_once "base.php";
 
@@ -26,25 +27,45 @@ class CooperationAndSupportersBlockCustomizer extends CPTheme_CustomizerBase {
 	}
 
 	private function register_theme_mods(): void {
+		$this->add_theme_mod( "coop_block_image" );
+		$this->add_theme_mod( "coop_block_title" );
 		$this->add_theme_mod( "coop_block_text" );
 		$this->add_theme_mod( "coop_block_background" );
-		$this->add_theme_mod( "coop_block_text" );
+		$this->add_theme_mod( "coop_block_text_color" );
 		$this->add_theme_mod( "coop_block_background_dark" );
-		$this->add_theme_mod( "coop_block_text_dark" );
+		$this->add_theme_mod( "coop_block_text_color_dark" );
 	}
 
 	private function register_controls(): void {
+		$this->manager->add_control( new WP_Customize_Media_Control( $this->manager, "coop_block_image", array(
+			"section"     => self::SECTION,
+			"label"       => __( 'Block Header Image', 'gegenlicht' ),
+			"description" => __( 'Upload an image for the block header which will be displayed above the block title', 'gegenlicht' ),
+			"panel"       => $this->panel,
+
+		) ) );
+
+		$this->add_control( "coop_block_title", array(
+			"section" => self::SECTION,
+			"label"   => __( 'Block Title', 'cinema-press-theme' ),
+			"type"    => "text",
+			"panel"   => $this->panel,
+
+		) );
+
 		$this->add_control( "coop_block_text", array(
 			"section" => self::SECTION,
 			"label"   => __( 'Block Text', 'cinema-press-theme' ),
 			"type"    => "textarea",
 		) );
+
+
 		$this->manager->add_control( new WP_Customize_Color_Control( $this->manager, "coop_block_background", array(
 			'section'     => self::SECTION,
 			'label'       => __( 'Background Color (Light Mode)', 'cinema-press-theme' ),
 			'description' => __( 'Select a color for primary color.', 'cinema-press-theme' ),
 		) ) );
-		$this->manager->add_control( new WP_Customize_Color_Control( $this->manager, "coop_block_text", array(
+		$this->manager->add_control( new WP_Customize_Color_Control( $this->manager, "coop_block_text_color", array(
 			'section'     => self::SECTION,
 			'label'       => __( 'Font Color (Light Mode)', 'cinema-press-theme' ),
 			'description' => __( 'Select a color for text color.', 'cinema-press-theme' ),
@@ -54,7 +75,7 @@ class CooperationAndSupportersBlockCustomizer extends CPTheme_CustomizerBase {
 			'label'       => __( 'Background Color (Dark Mode)', 'cinema-press-theme' ),
 			'description' => __( 'Select a color for primary color.', 'cinema-press-theme' ),
 		) ) );
-		$this->manager->add_control( new WP_Customize_Color_Control( $this->manager, "coop_block_text_dark", array(
+		$this->manager->add_control( new WP_Customize_Color_Control( $this->manager, "coop_block_text_color_dark", array(
 			'section'     => self::SECTION,
 			'label'       => __( 'Font Color (Dark Mode)', 'cinema-press-theme' ),
 			'description' => __( 'Select a color for text color.', 'cinema-press-theme' ),
