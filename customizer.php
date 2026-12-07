@@ -35,7 +35,6 @@ require_once 'customizer/FontCustomizer.php';
 require_once "customizer/contact-email.php";
 require_once 'customizer/semester-break.php';
 require_once 'customizer/footer.php';
-require_once 'customizer/youth-protection.php';
 require_once 'customizer/archiv.php';
 require_once 'customizer/single-team.php';
 require_once 'customizer/single-cooperation-partner.php';
@@ -88,7 +87,6 @@ function configure_customizer( WP_Customize_Manager $wp_customize ): void {
 		'description' => __( 'Configure the contact options listed throughout the website', 'cinema-press-theme' ),
 	) );
 	new EmailOptionsCustomizer( $wp_customize, priority: 2, additionalArgs: [ "panel" => "contact-options" ] );
-	new YouthProtectionCustomizer( $wp_customize, priority: 28 );
 	new FooterCustomizer( $wp_customize, priority: 29 );
 	new ArchivePageCustomizer( $wp_customize, priority: 30 );
 
