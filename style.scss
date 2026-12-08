@@ -43,6 +43,21 @@ Domain Path: /i18n
   --bulma-navbar-item-color: var(--bulma-body-color) !important;
   --bulma-navbar-tab-hover-border-bottom-color: transparent !important;
   --bulma-control-border-width: var(--border-thickness);
+
+  --bulma-text-strong-l: var(--l-text);
+  --bulma-title-l: var(--l-text);
+
+  --bulma-primary-h: var(--h);
+  --bulma-primary-s: var(--s);
+  --bulma-primary-l: var(--l);
+
+  --bulma-scheme-h: var(--h);
+  --bulma-scheme-s: var(--s);
+  --bulma-scheme-main-l: var(--l);
+
+  --bulma-text-h: var(--h-text);
+  --bulma-text-s: var(--s-text);
+  --bulma-text-l: var(--l-text);
 }
 
 html {

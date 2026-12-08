@@ -25,8 +25,6 @@ require_once "customizer.php";
 
 use CinemaPress\post_types\Movie;
 use CinemaPress\post_types\Screening;
-use Sokil\IsoCodes\IsoCodesFactory;
-use Sokil\IsoCodes\TranslationDriver\SymfonyTranslationDriver;
 
 const CINEMA_PRESS__TITLE_SEPARATOR = " | ";
 add_action( 'init', function () {
@@ -156,19 +154,6 @@ add_filter( 'post_thumbnail_html', function ( $html, $post_id, $attr ) {
 	return $html;
 }, 10, 3 );
 
-
-if ( ! function_exists( 'iso_codes' ) ) {
-	function iso_codes(): IsoCodesFactory {
-
-		$locale             = get_user_locale();
-		$translation_driver = new SymfonyTranslationDriver();
-		$translation_driver->setLocale( $locale );
-
-		return new IsoCodesFactory( null, $translation_driver );
-
-	}
-}
-
 add_action( 'widgets_init',
 	function () {
 		/* Register the 'primary' sidebar. */
@@ -190,6 +175,8 @@ add_action( 'widgets_init',
 add_action( "customize_register", "configure_customizer" );
 
 add_action( 'wp_head', function () {
+	echo '<style id="page-root-styles">' . file_get_contents( get_theme_file_path( 'static/css/root.min.css' ) ) . '</style>';
+
 	$light_text_color = get_theme_mod( 'text_color_light', "#000000" );
 	$primary_color    = get_theme_mod( 'primary_color_light', "#ffdd00" );
 
@@ -202,22 +189,55 @@ add_action( 'wp_head', function () {
 	$dark_primary_color_hsl = hex2hsl( $dark_primary_color );
 	$dark_text_color_hsl    = hex2hsl( $dark_text_color );
 
-	echo '<style>' . file_get_contents( get_theme_file_path( 'static/css/root.min.css' ) ) . '</style>';
-	echo '<style>:root{ --bulma-primary-h: ' . round( $primary_color_hsl[0] * 360 ) . 'deg; --bulma-primary-s: ' . $primary_color_hsl[1] * 100 . '%; --bulma-primary-l: ' . $primary_color_hsl[2] * 100 . '%;}</style>';
-	echo '<style>:root{ --bulma-scheme-h: ' . round( $primary_color_hsl[0] * 360 ) . 'deg; --bulma-scheme-s: ' . $primary_color_hsl[1] * 100 . '%; --bulma-scheme-main-l: ' . $primary_color_hsl[2] * 100 . '%;}</style>';
-	echo '<style>:root{ --bulma-text-h: ' . round( $text_color_hsl[0] * 360 ) . 'deg ; --bulma-text-s: ' . $text_color_hsl[1] * 100 . '%; --bulma-text-l: ' . $text_color_hsl[2] * 100 . '%;--bulma-text-strong-l: var(--bulma-text-l);--bulma-title-l: var(--bulma-text-l);}</style>';
-	echo '<style>@media(prefers-color-scheme: dark){:root{ --bulma-dark-h: ' . $dark_primary_color_hsl[0] * 360 . 'deg; --bulma-dark-s: ' . $dark_primary_color_hsl[1] * 100 . '%; --bulma-dark-l: ' . $dark_primary_color_hsl[2] * 100 . '%;}}</style>';
-	echo '<style>@media(prefers-color-scheme: dark){:root{ --bulma-scheme-h: ' . $dark_primary_color_hsl[0] * 360 . 'deg; --bulma-scheme-s: ' . $dark_primary_color_hsl[1] * 100 . '%; --bulma-scheme-main-l: ' . $dark_primary_color_hsl[2] * 100 . '%;}}</style>';
-	echo '<style>@media(prefers-color-scheme: dark){:root{ --bulma-text-h: ' . $dark_text_color_hsl[0] * 360 . 'deg ; --bulma-text-s: ' . $dark_text_color_hsl[1] * 100 . '%; --bulma-text-l: ' . $dark_text_color_hsl[2] * 100 . '%;}}</style>';
-	echo '<style>' . file_get_contents( get_theme_file_path( 'style.min.css' ) ) . '</style>';
-	echo "<style>@font-face {
+	$light_h = round( $primary_color_hsl[0] * 360 ) . "deg";
+	$light_s = $primary_color_hsl[1] * 100 . "%";
+	$light_l = $primary_color_hsl[2] * 100 . "%";
+
+	$light_text_h = round( $text_color_hsl[0] * 360 ) . "deg";
+	$light_text_s = $text_color_hsl[1] * 100 . "%";
+	$light_text_l = $text_color_hsl[2] * 100 . "%";
+
+	$dark_h = round( $dark_primary_color_hsl[0] * 360 ) . "deg";
+	$dark_s = $dark_primary_color_hsl[1] * 100 . "%";
+	$dark_l = $dark_primary_color_hsl[2] * 100 . "%";
+
+	$dark_text_h = round( $dark_text_color_hsl[0] * 360 ) . "deg";
+	$dark_text_s = $dark_text_color_hsl[1] * 100 . "%";
+	$dark_text_l = $dark_text_color_hsl[2] * 100 . "%";
+
+	echo "<style id='light-branding'>
+		:root {
+			--h: $light_h;
+			--s: $light_s;
+			--l: $light_l;
+
+			--h-text : $light_text_h;
+			--s-text : $light_text_s;
+			--l-text : $light_text_l;
+		}
+	</style>";
+
+	echo "<style id='dark-branding' media='(prefers-color-scheme: dark)'>
+		:root {
+			--h: $dark_h;
+			--s: $dark_s;
+			--l: $dark_l;
+
+			--h-text : $dark_text_h;
+			--s-text : $dark_text_s;
+			--l-text : $dark_text_l;
+		}
+	</style>";
+
+	echo '<style id="base-style">' . file_get_contents( get_theme_file_path( 'style.min.css' ) ) . '</style>';
+	echo "<style id='base-font'>@font-face {
   font-family: 'Readex Pro';
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
   src: url('" . get_theme_file_uri( "static/webfonts/readex/readexpro.woff2" ) . "')
 }</style>";
-	echo '<style>:root{--text-font: ' . get_theme_mod( 'text_font_family', "InterVariable" ) . " ; --heading-font: '" . get_theme_mod( 'heading_font_family' ) . "' ;}</style>";
+	echo '<style>:root{--text-font: ' . get_theme_mod( 'text_font_family', "InterVariable" ) . " ; --heading-font: '" . get_theme_mod( 'heading_font_family', 'Readex Pro' ) . "' ;}</style>";
 } );
 
 
@@ -246,15 +266,15 @@ add_filter( 'pre_get_document_title', function ( $title ) {
 		return sprintf( __( 'Our teamie %1$s', 'cinema-press-theme' ), get_the_title( get_post() ) ) . " $sep " . get_bloginfo( 'name' );
 	}
 
-	if ( is_singular('cooperation_partner') ) {
-		return sprintf( __('Our cooperations with %1$s', 'cinema-press-theme'), get_the_title( get_post() ) ) . " $sep " . get_bloginfo( 'name' );
+	if ( is_singular( 'cooperation_partner' ) ) {
+		return sprintf( __( 'Our cooperations with %1$s', 'cinema-press-theme' ), get_the_title( get_post() ) ) . " $sep " . get_bloginfo( 'name' );
 	}
 
-	if (is_singular('sponsor')) {
-		return sprintf(__('Our sponsor: %1$s', 'cinemas-press-theme'), get_the_title( get_post() ) ). " $sep " . get_bloginfo( 'name' );
+	if ( is_singular( 'sponsor' ) ) {
+		return sprintf( __( 'Our sponsor: %1$s', 'cinemas-press-theme' ), get_the_title( get_post() ) ) . " $sep " . get_bloginfo( 'name' );
 	}
 
-	if (is_post_type_archive(''))
-
-	return "";
+	if ( is_post_type_archive( '' ) ) {
+		return "";
+	}
 } );
