@@ -278,3 +278,32 @@ add_filter( 'pre_get_document_title', function ( $title ) {
 		return "";
 	}
 } );
+
+
+if ( ! function_exists( 'cinema_press__check_theme_updates' ) ) {
+	function cinema_press__check_theme_updates( $update, $theme_data, $theme_file ) {
+		static $response = false;
+
+		if ( empty( $theme_data['UpdateURI'] ) || ! empty( $update ) ) {
+			return $update;
+		}
+
+		if ( $response === false ) {
+			$response = wp_remote_get( $theme_data['UpdateURI'] );
+		}
+
+		if ( empty( $response['body'] ) ) {
+			return $update;
+		}
+
+		$custom_theme_data = json_decode( $response['body'], true );
+
+		if ( ! empty( $custom_theme_data[ $theme_file ] ) ) {
+			return $custom_theme_data[ $theme_file ];
+		} else {
+			return $update;
+		}
+	}
+}
+
+add_filter( 'update_themes_cinema-press.net', 'cinema_press__check_theme_updates', 10, 3 );
