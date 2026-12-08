@@ -91,7 +91,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           generate_release_notes: true
-          prerelease: ${{ contains('rc', github.ref_name ) }}
+          prerelease: ${{ contains(github.ref_name, 'rc' ) }}
           draft: false
           files: |
             cinema-press.${{ github.ref_name }}.zip
