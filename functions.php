@@ -1,587 +1,309 @@
 <?php
-
-use ArrayPress\AcceptLanguageUtils\AcceptLanguage;
-use inc\GGL_Font;
-use Twig\Environment;
-use Twig\Loader\FilesystemLoader;
-
-defined( 'ABSPATH' ) || exit;
-require_once ABSPATH . 'wp-admin/includes/file.php';
 /**
- * GEGENLICHT Website Theme
+ * # CinemaPress Theme
  *
- * This file contains the main functions of the theme. The whole code is always being
- * executed for every call, therefore it is recommended to use hooks where available
- * and possible to enhance the loading speed of the page
+ * This WordPress theme is designed for usage with the CinemaPress plugin
+ * which introduces the posts types that are picked up on by this theme.
+ * The theme has originally been designed and developed as a mobile first
+ * layout and for high readability standards.
+ *
+ * @package Cinema_Press_Theme
+ * @author Jan Eike Suchard <jan@suchard.cloud>
+ * @copyright 2024-2026 Unikino GEGENLICHT
+ * @license EUPL-1.2-or-later
  */
 
 /**
- * Load constants that are used thoughout the theme
+ * List of constants for the theme
+ *
+ * These constants control the output format for the date and time.
  */
-require_once "src/inc/constants.php";
-
-/**
- * Load the customizer configuration
- */
-require_once "src/inc/customizer.php";
-require_once "src/inc/GGL_Font.php";
 
 require_once "vendor/autoload.php";
-require_once "src/filters.php";
+require_once 'inc/color-converter.php';
+require_once "customizer.php";
 
-add_action( "after_setup_theme", "ggl_setup_theme_supports" );
-add_action( "after_setup_theme", "ggl_add_image_sizes" );
+use CinemaPress\post_types\Movie;
+use CinemaPress\post_types\Screening;
+
+const CINEMA_PRESS__TITLE_SEPARATOR = " | ";
+add_action( 'init', function () {
+	/* translators: date in US notation */
+	define( "CINEMA_PRESS__DATE_FORMAT", __( "m/d/Y", "cinema-press-theme" ) );
+
+	/* translators: time in 12hrs format */
+	define( "CINEMA_PRESS__TIME_FORMAT", __( "g:i a", "cinema-press-theme" ) );
+
+	define( "CINEMA_PRESS__DATETIME_FORMAT", CINEMA_PRESS__DATE_FORMAT . CINEMA_PRESS__TITLE_SEPARATOR . CINEMA_PRESS__TIME_FORMAT );
+} );
+
+add_action( 'after_setup_theme', function () {
+	load_theme_textdomain( 'cinema-press-theme', get_template_directory() . '/i18n' );
+	add_theme_support( 'post-thumbnails' );
+	add_theme_support( 'title-tag' );
+	add_theme_support( 'automatic-feed-links' );
+	add_theme_support( 'widgets' );
+	//  add_theme_support( 'wp-block-styles' );
+	add_theme_support( 'widgets-block-editor' );
+	add_theme_support( 'customize-selective-refresh-widgets' );
+
+	$header_args = array(
+		'default-image'      => get_theme_file_uri( 'static/img/header.png' ),
+		'default-text-color' => 'ffffff',
+		'width'              => 150,
+		'height'             => 30,
+		'flex-height'        => true,
+		'flex-width'         => true,
+	);
+	add_theme_support( 'custom-header', $header_args );
+	add_theme_support( 'menus' );
+	register_nav_menus( array(
+		'header'        => __( 'Header Menu', 'cinema-press-theme' ),
+		'footer'        => __( 'Footer Link Menu', 'cinema-press-theme' ),
+		'footer_bottom' => __( 'Footer Bottom Menu', 'cinema-press-theme' ),
+	) );
+} );
+
+add_action( 'init', function () {
+	add_image_size( 'desktop', 800, 450, true );
+	add_image_size( 'mobile', 300, 400, true );
+	add_image_size( 'teamie', 250, 333, true );
+} );
+
+add_action( 'wp_enqueue_scripts', function () {
+	//wp_enqueue_style( 'bulma-root', get_theme_file_uri( 'static/css/root.min.css' ), ver: md5_file( get_theme_file_path( 'static/css/root.min.css' ) ) );
+	wp_enqueue_style( 'base-bulma', get_theme_file_uri( 'static/css/bulma.min.css' ), ver: md5_file( get_theme_file_path( 'static/css/bulma.min.css' ) ) );
+	wp_enqueue_style( 'base-fa', get_theme_file_uri( 'static/css/fa.min.css' ), ver: md5_file( get_theme_file_path( 'static/css/fa.min.css' ) ) );
+	wp_dequeue_style( 'dashicons' );
+	wp_enqueue_script( 'theme-navigation', get_theme_file_uri( 'static/js/navigation.min.js' ), ver: md5_file( get_theme_file_path( 'static/js/navigation.min.js' ) ), args: [
+		"strategy"  => "defer",
+		"in_footer" => true
+	] );
+} );
+
+add_filter( 'post_thumbnail_html', function ( $html, $post_id, $attr ) {
+	$post = get_post( $post_id );
+	switch ( get_post_type( $post ) ) {
+		case 'screening':
+			if ( has_post_thumbnail() ):
+				return '<figure class="image">
+                            <picture>
+                                <source class="is-16by9" media="(min-width: 576px)"
+                                        srcset="' . wp_get_attachment_image_url( get_post_thumbnail_id( $post ), 'desktop' ) . '" />
+                                <img src="' . wp_get_attachment_image_url( get_post_thumbnail_id(), 'mobile' ) . '" fetchpriority="high" decoding="async"/>
+                            </picture>
+                        </figure>';
+			else:
+				return '<figure class="image">
+                            <picture>
+                                <source class="is-16by9" media="(min-width: 576px)"
+                                        srcset="' . get_theme_file_uri( 'static/img/fallback.jpeg' ) . '"/>
+                                <img class="is-3by4" src="' . get_theme_file_uri( 'static/img/fallback-mobile.jpeg' ) . '" fetchpriority="high" decoding="async"/>
+                            </picture>
+                        </figure>';
+			endif;
+		case 'team_member':
+			return '<picture class="image is-3by4 is-bordered team-member">
+                                 <source srcset="' . get_the_post_thumbnail_url( $post, 'teamie' ) . '"/>
+                                <img src="' . get_theme_file_uri( 'static/img/team-fallback.svg' ) . '" fetchpriority="auto"/>
+                            </picture>';
+		case 'movie':
+			return '<figure class="image">
+						<picture style="aspect-ratio: 800/310;">
+							<source srcset="' . ( rwmb_meta( 'logo_dark', post_id: $post->ID )['full_url'] ?? "" ) . '" media="(prefers-color-scheme: dark)">
+							<source srcset="' . ( rwmb_meta( 'logo', post_id: $post->ID )['full_url'] ?? "" ) . '">
+							<img src="' . get_theme_file_uri( 'static/img/movie-fallback.png' ) . '" fetchpriority="high" decoding="async"/>
+						</picture>
+					</figure>';
+		case 'cooperation_partner':
+			return '<figure class="image">
+						<picture style="max-height: 10rem">
+							<source srcset="' . ( rwmb_meta( 'logo_dark', post_id: $post->ID )['full_url'] ?? "" ) . '" media="(prefers-color-scheme: dark)">
+							<source srcset="' . ( rwmb_meta( 'logo', post_id: $post->ID )['full_url'] ?? "" ) . '"/>
+							<img src="' . get_theme_file_uri( 'static/img/cooperation-fallback.svg' ) . '" fetchpriority="auto"  style="height: 10rem; object-fit: contain;"/>
+						</picture>
+					</figure>';
+		case 'sponsor':
+			return '<figure class="image">
+						<picture style="max-height: 10rem">
+							<source srcset="' . ( rwmb_meta( 'logo_dark', post_id: $post->ID )['full_url'] ?? "" ) . '" media="(prefers-color-scheme: dark)">
+							<source srcset="' . ( rwmb_meta( 'logo', post_id: $post->ID )['full_url'] ?? "" ) . '"/>
+							<img src="' . get_theme_file_uri( 'static/img/sponsor-fallback.svg' ) . '" fetchpriority="auto"  style="height: 10rem; object-fit: contain;"/>
+						</picture>
+					</figure>';
+
+	}
+	if ( has_post_thumbnail() ):
+		$html = '<figure class="image">
+                            <picture>
+                                <source class="is-16by9" media="(min-width: 576px)"
+                                        srcset="' . wp_get_attachment_image_url( get_post_thumbnail_id(), 'desktop' ) . '"/>
+                                <img src="' . wp_get_attachment_image_url( get_post_thumbnail_id(), 'mobile' ) . '" fetchpriority="auto"/>
+                            </picture>
+                        </figure>';
+	else:
+		$html = '<figure class="image">
+                            <picture>
+                                <source class="is-16by9" media="(min-width: 576px)"
+                                        srcset="' . get_theme_file_uri( 'static/img/fallback.jpeg' ) . '"/>
+                                <img class="is-3by4" src="' . get_theme_file_uri( 'static/img/fallback-mobile.jpeg' ) . '" fetchpriority="auto"/>
+                            </picture>
+                        </figure>';
+	endif;
+
+	return $html;
+}, 10, 3 );
+
+add_action( 'widgets_init',
+	function () {
+		/* Register the 'primary' sidebar. */
+		register_sidebar(
+			array(
+				'id'            => 'footer',
+				'name'          => __( 'Footer Widgets' ),
+				'description'   => __( 'A short description of the sidebar.' ),
+				'before_widget' => '<div id="%1$s" class="widget %2$s">',
+				'after_widget'  => '</div>',
+				'before_title'  => '<h3 class="widget-title">',
+				'after_title'   => '</h3>',
+			)
+		);
+		/* Repeat register_sidebar() code for additional sidebars. */
+	}
+);
+
 add_action( "customize_register", "configure_customizer" );
-add_action( "init", "ggl_disable_wp_emoji_styles" );
-add_action( "init", "ggl_disable_emoji_staticization" );
-add_action( "init", "ggl_disable_tinymce_emojis" );
-add_action( "wp_enqueue_scripts", "ggl_remove_default_styles" );
-add_action( "get_header", "ggl_enqueue_styles", 5 );
-add_action( "get_header", "ggl_enqueue_scripts", 6 );
-add_action( "get_header", "ggl_enqueue_fonts", 7 );
-add_action( "get_header", "ggl_send_link_headers", 8 );
-add_action( "after_setup_theme", "ggl_setup_menus" );
-add_action( "init", "ggl_disable_wpadmin_for_subscribers" );
-add_action( "init", "ggl_disable_admin_bar" );
-add_action( "setup_theme", "ggl_load_frontend_textdomain" );
-add_action( "login_enqueue_scripts", "ggl_enqueue_logo_url_variable" );
-add_action( "login_enqueue_scripts", "ggl_enqueue_login_style" );
-add_filter( "login_headerurl", "ggl_login_header_url" );
-add_filter( "login_display_language_dropdown", "__return_false" );
-add_filter( "login_errors", "ggl_obfuscate_login_errors" );
-add_action( "wp_enqueue_scripts", "ggl_send_image_link_headers", 70 );
-add_action( "pre_get_posts", "ggl_list_all_entities_sorted" );
-add_action( "pre_get_posts", "ggl_frontpage_query_only_current_semester", 1 );
-add_filter( "locale", "ggl_locale_use_http_fallback" );
-add_action( "wp_head", "ggl_inject_special_program_colors" );
-add_filter( "wpseo_opengraph_image", "ggl_anonymize_opengraph_image" );
-add_filter( "init", "ggl_add_shortcodes" );
-add_filter( 'wpseo_sitemap_exclude_empty_terms', '__return_false' );
-add_action( "wp_head", "ggl_insert_font_faces" );
-add_filter( "query_vars", "ggl_add_query_vars" );
-//add_filter( "wp_new_user_notification_email", "ggl_new_user_notification_email", 10, 3 );
-function ggl_new_user_notification_email( array $notification, WP_User $user, string $blogname ) {
-    $loader = new FilesystemLoader( get_stylesheet_directory() . "assets/email-templates" );
-    $twig   = new Environment( $loader, [
-            'cache' => get_temp_dir() . "twig",
-    ] );
 
-    try {
-        $tmpl = $twig->load( "user-account-creation-notification.html.twig" );
-    } catch ( Exception $e ) {
-        error_log( "Unable to find template for user notification" );
-        wp_die( "Unable to process the registration. Please try again later" );
-    }
+add_action( 'wp_head', function () {
+	echo '<style id="page-root-styles">' . file_get_contents( get_theme_file_path( 'static/css/root.min.css' ) ) . '</style>';
 
-    $content = $tmpl->render( [ "email" => $notification['to'], "username" => $user->user_login ] );
+	$light_text_color = get_theme_mod( 'text_color_light', "#000000" );
+	$primary_color    = get_theme_mod( 'primary_color_light', "#ffdd00" );
+
+	$dark_text_color    = get_theme_mod( 'text_color_dark', "#ffdd00" );
+	$dark_primary_color = get_theme_mod( 'primary_color_dark', "#000000" );
+
+	$primary_color_hsl = hex2hsl( $primary_color );
+	$text_color_hsl    = hex2hsl( $light_text_color );
+
+	$dark_primary_color_hsl = hex2hsl( $dark_primary_color );
+	$dark_text_color_hsl    = hex2hsl( $dark_text_color );
+
+	$light_h = round( $primary_color_hsl[0] * 360 ) . "deg";
+	$light_s = $primary_color_hsl[1] * 100 . "%";
+	$light_l = $primary_color_hsl[2] * 100 . "%";
+
+	$light_text_h = round( $text_color_hsl[0] * 360 ) . "deg";
+	$light_text_s = $text_color_hsl[1] * 100 . "%";
+	$light_text_l = $text_color_hsl[2] * 100 . "%";
+
+	$dark_h = round( $dark_primary_color_hsl[0] * 360 ) . "deg";
+	$dark_s = $dark_primary_color_hsl[1] * 100 . "%";
+	$dark_l = $dark_primary_color_hsl[2] * 100 . "%";
+
+	$dark_text_h = round( $dark_text_color_hsl[0] * 360 ) . "deg";
+	$dark_text_s = $dark_text_color_hsl[1] * 100 . "%";
+	$dark_text_l = $dark_text_color_hsl[2] * 100 . "%";
+
+	echo "<style id='light-branding'>
+		:root {
+			--h: $light_h;
+			--s: $light_s;
+			--l: $light_l;
+
+			--h-text : $light_text_h;
+			--s-text : $light_text_s;
+			--l-text : $light_text_l;
+		}
+	</style>";
+
+	echo "<style id='dark-branding' media='(prefers-color-scheme: dark)'>
+		:root {
+			--h: $dark_h;
+			--s: $dark_s;
+			--l: $dark_l;
+
+			--h-text : $dark_text_h;
+			--s-text : $dark_text_s;
+			--l-text : $dark_text_l;
+		}
+	</style>";
+
+	echo '<style id="base-style">' . file_get_contents( get_theme_file_path( 'style.min.css' ) ) . '</style>';
+	echo "<style id='base-font'>@font-face {
+  font-family: 'Readex Pro';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('" . get_theme_file_uri( "static/webfonts/readex/readexpro.woff2" ) . "')
+}</style>";
+	echo '<style>:root{--text-font: ' . get_theme_mod( 'text_font_family', "InterVariable" ) . " ; --heading-font: '" . get_theme_mod( 'heading_font_family', 'Readex Pro' ) . "' ;}</style>";
+} );
 
 
-    $notification['subject'] = "[%s] Benutzeraccount erstellt // User Account Created";
-    $notification['message'] = $content;
-    $notification['headers'] = [
-            "Content-Type: text/html; charset=UTF-8",
-            'From: "Unikino GEGENLICHT" <noreply@gegenlicht.net>'
-    ];
+add_filter( 'show_admin_bar', '__return_false' );
 
-    return $notification;
+add_action( 'send_headers', function () {
+	header( 'X-CinemaPress-Theme-Version: ' . wp_get_theme()->get( 'Version' ) );
+} );
 
+add_filter( 'pre_get_document_title', function ( $title ) {
+	$sep = apply_filters( 'document_title_separator', '-' );
+
+	if ( is_front_page() ) {
+		return get_bloginfo( 'name' ) . " $sep " . get_bloginfo( 'description' );
+	}
+
+	if ( is_singular( 'screening' ) ) {
+		$movie       = Screening::movie( get_post() );
+		$movie_title = Movie::title( $movie->ID );
+		$start_time  = Screening::screening_start( get_post(), CINEMA_PRESS__DATE_FORMAT );
+
+		return sprintf( __( '%1$s on %2$s', 'cinema-press-theme' ), $movie_title, $start_time ) . " $sep " . get_bloginfo( 'name' );
+	}
+
+	if ( is_singular( 'team_member' ) ) {
+		return sprintf( __( 'Our teamie %1$s', 'cinema-press-theme' ), get_the_title( get_post() ) ) . " $sep " . get_bloginfo( 'name' );
+	}
+
+	if ( is_singular( 'cooperation_partner' ) ) {
+		return sprintf( __( 'Our cooperations with %1$s', 'cinema-press-theme' ), get_the_title( get_post() ) ) . " $sep " . get_bloginfo( 'name' );
+	}
+
+	if ( is_singular( 'sponsor' ) ) {
+		return sprintf( __( 'Our sponsor: %1$s', 'cinemas-press-theme' ), get_the_title( get_post() ) ) . " $sep " . get_bloginfo( 'name' );
+	}
+
+	if ( is_post_type_archive( '' ) ) {
+		return "";
+	}
+} );
+
+
+if ( ! function_exists( 'cinema_press__check_theme_updates' ) ) {
+	function cinema_press__check_theme_updates( $update, $theme_data, $theme_file ) {
+		static $response = false;
+
+		if ( empty( $theme_data['UpdateURI'] ) || ! empty( $update ) ) {
+			return $update;
+		}
+
+		if ( $response === false ) {
+			$response = wp_remote_get( $theme_data['UpdateURI'] );
+		}
+
+		if ( empty( $response['body'] ) ) {
+			return $update;
+		}
+
+		$custom_theme_data = json_decode( $response['body'], true );
+
+		if ( ! empty( $custom_theme_data[ $theme_file ] ) ) {
+			return $custom_theme_data[ $theme_file ];
+		} else {
+			return $update;
+		}
+	}
 }
 
-function ggl_add_query_vars( $vars ) {
-    $vars[] = "ics";
-
-    return $vars;
-}
-
-function ggl_insert_font_faces() {
-    ?>
-    <style>
-        <?php foreach (FONT_REGISTRY as $font): ?>
-        @font-face {
-            font-family: <?= $font->name ?>;
-            src: url('<?= "{$font->public_path}?ver={$font->hash}" ?>') format('<?= $font->type ?>');
-        <?php foreach ($font->font_face_attrs as $key => $value): ?>
-        <?= $key ?>: <?= $value ?>;
-        <?php endforeach; ?>
-        }
-
-        <?php foreach ($font->additional_classes as $name => $attrs): ?>
-        <?= $name ?>
-        {
-        <?php foreach ($attrs as $key => $value): ?>
-        <?= $key ?>
-        :
-        <?= $value ?>
-        ;
-        <?php endforeach; ?>
-        }
-        <?php endforeach; ?>
-        <?php endforeach; ?>
-    </style>
-    <?php
-}
-
-function ggl_add_shortcodes() {
-    require_once "src/shortcodes/button.php";
-    require_once "src/shortcodes/inverted-block.php";
-    require_once "src/shortcodes/location-button.php";
-
-    add_shortcode( "ggl_inverted_block", "ggl_inverted_block_shortcode" );
-    add_shortcode( "ggl_button", "ggl_button_shortcode" );
-    add_shortcode( "location_button", "ggl_location_button_shortcode" );
-}
-
-function ggl_anonymize_opengraph_image( $original_image ) {
-    if ( is_singular( [ "movie", "event" ] ) ) {
-        return ggl_get_thumbnail_url( size: "medium_large" );
-    }
-
-    return $original_image;
-}
-
-function ggl_inject_special_program_colors(): void {
-    $current_obj = get_queried_object();
-    if ( $current_obj instanceof WP_Post ) {
-        $specialProgram = rwmb_get_value( "program_type", $current_obj->ID ) == "special_program" ? rwmb_get_value( "special_program", $current_obj->ID ) : false;
-        $colors         = $specialProgram ? ggl_get_special_program_colors( $specialProgram ) : [];
-        ?>
-        <meta name="theme-color" content="<?= $colors["lightMode"]["backgroundColor"] ?? '#ffdd00' ?>">
-        <meta name="theme-color" content="<?= $colors["darkMode"]["backgroundColor"] ?? '#000000' ?>"
-              media="(prefers-color-scheme: dark)">
-        <?php
-        return;
-    }
-
-    if ( $current_obj instanceof WP_Term ) {
-        $colors = ggl_get_special_program_colors( $current_obj->term_id );
-        ?>
-        <meta name="theme-color" content="<?= $colors["lightMode"]["backgroundColor"] ?? '#ffdd00' ?>">
-        <meta name="theme-color" content="<?= $colors["darkMode"]["backgroundColor"] ?? '#000000' ?>"
-              media="(prefers-color-scheme: dark)">
-        <?php
-        return;
-    }
-
-    ?>
-    <meta name="theme-color" content="#ffdd00">
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-
-    <?php
-
-
-}
-
-function ggl_locale_use_http_fallback( string $locale ): string {
-    if ( is_user_logged_in() && current_user_can( "edit_posts" ) ) {
-        remove_filter( "locale", "ggl_locale_use_http_fallback" );
-        $locale = get_user_locale();
-        add_filter( "locale", "ggl_locale_use_http_fallback" );
-
-        return $locale;
-    }
-
-    if ( ( is_admin() && ! is_customize_preview() ) ) {
-        return $locale;
-    }
-
-
-    return str_starts_with( AcceptLanguage::get_best_match( [
-            "en-US",
-            "en",
-            "de-DE",
-            "de"
-    ], "en_US" ), "de" ) ? "de_DE" : "en_US";
-}
-
-
-/**
- * Modify the query for the front page to only display upcoming events and movies
- * on the frontpage.
- *
- * @param WP_Query $query The initially received query
- *
- * @return void
- */
-function ggl_frontpage_query_only_current_semester( WP_Query $query ): void {
-    if ( ! $query->is_front_page() || ! $query->is_main_query() ) {
-        return;
-    }
-
-    $query->set( 'post_type', [ "movie", "event" ] );
-    $query->set( 'posts_per_page', - 1 );
-    $query->set( 'meta_key', 'screening_date' );
-    $query->set( 'orderby', 'meta_value_num' );
-    $query->set( 'order', 'ASC' );
-    $query->set( 'tax_query', [
-            [
-                    "taxonomy" => "semester",
-                    "terms"    => get_theme_mod( "displayed_semester" )
-            ]
-    ] );
-    $query->set( "meta_query", array(
-            [
-                    "key"     => "screening_date",
-                    "value"   => time(),
-                    "compare" => ">"
-            ]
-    ) );
-
-}
-
-function ggl_list_all_entities_sorted( WP_Query $query ): void {
-    if ( is_admin() ) {
-        return;
-    }
-
-    if ( ! is_post_type_archive( [ "team-member", "cooperation-partner", "supporter" ] ) ) {
-        return;
-    }
-
-    $query->set( "posts_per_page", - 1 );
-    $query->set( "orderby", "title" );
-    $query->set( "order", "ASC" );
-}
-
-function ggl_send_image_link_headers(): void {
-    if ( ! is_singular() ) {
-        return;
-    }
-
-    if ( ! has_post_thumbnail() ) {
-        return;
-    }
-
-    $mobileOptimizedImage  = get_the_post_thumbnail_url( size: "mobile" );
-    $desktopOptimizedImage = get_the_post_thumbnail_url( size: "desktop" );
-
-    header( 'Link: <' . $mobileOptimizedImage . '>; rel=preload; as=image; fetchpriority="high;', replace: false );
-    header( 'Link: <' . $desktopOptimizedImage . '>; rel=preload; as=image; fetchpriority="high;', replace: false );
-}
-
-
-function ggl_obfuscate_login_errors( string $error ): string {
-    if ( strpos( $error, "Please enter a username" ) || strpos( $error, "Please type your email address" ) ) {
-        return esc_html__( "Username or email address is missing", "gegenlicht" );
-    }
-
-    if ( ( strpos( $error, "The username" ) && strpos( $error, "is not registered on this site" ) ) || strpos( $error, 'Unknown email address' ) || strpos( $error, 'The password you entered for the username' ) ) {
-        return esc_html__( 'The entered credentials are invalid. Please try again', 'gegenlicht' );
-    }
-
-    return $error;
-}
-
-function ggl_login_header_url( $_ ): string {
-    return get_home_url( null, "/", "https" );
-}
-
-function ggl_enqueue_login_style(): void {
-    if ( defined( "WP_DEBUG" ) && WP_DEBUG ) {
-        wp_enqueue_style( 'custom-login', parse_url( get_stylesheet_directory_uri(), PHP_URL_PATH ) . '/assets/css/login.css', ver: md5_file( get_stylesheet_directory() . '/assets/css/login.css' ) );
-    } else {
-        wp_enqueue_style( 'custom-login', parse_url( get_stylesheet_directory_uri(), PHP_URL_PATH ) . '/assets/css/login.min.css', ver: md5_file( get_stylesheet_directory() . '/assets/css/login.min.css' ) );
-    }
-}
-
-function ggl_enqueue_logo_url_variable(): void {
-    ?>
-    <style>
-        :root {
-            --login-logo: url(<?= wp_get_attachment_image_url(get_theme_mod("header_logo"), "full") ?: "/wp-includes/images/w-logo-blue.png" ?>);
-            --login-after-text: "<?= esc_html__('Students and Faculty at the Carl von Ossietzky University are able to register for a free account which unlocks more details about the program (especially the special programs)', "gegenlicht") ?>";
-        }
-
-        .frc-captcha * {
-            /* Mostly a CSS reset so existing website styles don't clash */
-            margin: 0;
-            padding: 0;
-            border: 0;
-            text-align: initial;
-            border-radius: 0;
-            filter: none !important;
-            transition: none !important;
-            font-weight: normal;
-            font-size: 14px;
-            line-height: 1.2;
-            text-decoration: none;
-            background-color: initial;
-            color: #222;
-        }
-
-        .frc-captcha {
-            width: 100% !important;
-            background-color: var(--bulma-body-color);
-        }
-    </style>
-    <?php
-}
-
-function ggl_load_frontend_textdomain(): void {
-    load_theme_textdomain( "gegenlicht", get_template_directory() . "/languages/" );
-}
-
-function ggl_disable_admin_bar(): void {
-    show_admin_bar( false );
-}
-
-function ggl_disable_wpadmin_for_subscribers(): void {
-
-    if ( ! is_admin() ) {
-        return;
-    }
-
-    if ( defined( "DOING_AJAX" ) && DOING_AJAX ) {
-        return;
-    }
-
-    if ( current_user_can( "edit_posts" ) ) {
-        return;
-    }
-
-    nocache_headers();
-    wp_safe_redirect( home_url(), 307 );
-    exit();
-}
-
-function ggl_setup_menus(): void {
-    register_nav_menu( "navigation-menu", "Header Menu" );
-}
-
-
-function ggl_send_link_headers( $_ ): void {
-    if ( is_404() ) {
-        return;
-    }
-    $styles  = wp_styles();
-    $scripts = wp_scripts();
-
-    $relativeStylePaths  = [];
-    $relativeScriptPaths = [];
-
-    foreach ( $styles->queue as $enqueuedStyle ) {
-        foreach ( $styles->registered as $registeredStyle ) {
-            if ( $registeredStyle->handle == $enqueuedStyle ) {
-                if ( ! $registeredStyle->src ) {
-                    continue;
-                }
-                $basePath         = parse_url( $registeredStyle->src, PHP_URL_PATH );
-                $versionParameter = $registeredStyle->ver ? urlencode( $registeredStyle->ver ) : wp_get_wp_version();
-
-                $relativeStylePaths[] = "{$basePath}?ver={$versionParameter}";
-            }
-        }
-    }
-
-    foreach ( $scripts->queue as $enqueuedScript ) {
-        foreach ( $scripts->registered as $registeredScript ) {
-            if ( $registeredScript->handle == $enqueuedScript ) {
-                if ( ! $registeredScript->src ) {
-                    continue;
-                }
-                $basePath         = parse_url( $registeredScript->src, PHP_URL_PATH );
-                $versionParameter = $registeredScript->ver ? urlencode( $registeredScript->ver ) : wp_get_wp_version();
-
-                $relativeScriptPaths[] = "{$basePath}?ver={$versionParameter}";
-            }
-        }
-    }
-
-    foreach ( FONT_REGISTRY as $font ) {
-        header( "Link: <{$font->public_path}?ver={$font->hash}>; rel=preload; as=font; crossorigin=anonymous; fetchpriority=high;", false );
-    }
-
-    foreach ( $relativeStylePaths as $relativeStylePath ) {
-        header( "Link: <{$relativeStylePath}>; rel=preload; as=style; fetchpriority=high;", false );
-    }
-
-    foreach ( $relativeScriptPaths as $relativeScriptPath ) {
-        header( "Link: <{$relativeScriptPath}>; rel=preload; as=script; fetchpriority=high;", false );
-    }
-}
-
-function ggl_enqueue_fonts(): void {
-    /**
-     * @type GGL_Font[] $fonts
-     */
-    $fonts   = [];
-    $fonts[] = new GGL_Font( "GEGENLICHT", get_stylesheet_directory_uri() . "/assets/fonts/gegenlicht.woff2", "woff2", [
-            "font-weight"  => "bold",
-            "font-style"   => "normal",
-            "font-display" => "swap"
-    ], [
-            ".font-ggl" => [
-                    "font-family" => "GEGENLICHT, sans-serif",
-            ]
-    ] );
-
-    $fonts[] = new GGL_Font( "Inter", get_stylesheet_directory_uri() . "/assets/fonts/inter.woff2", "woff2", [
-            "font-style"            => "normal",
-            "font-display"          => "swap",
-            "font-stretch"          => "normal",
-            "font-weight"           => "300 800",
-            "font-feature-settings" => '"calt" on, "tnum" on, "frac" on, "ss01" on, "ss02" on'
-    ] );
-    $fonts[] = new GGL_Font( "Inter Italic", get_stylesheet_directory_uri() . "/assets/fonts/inter_italic.woff2", "woff2", [
-            "font-style"            => "italic",
-            "font-display"          => "swap",
-            "font-stretch"          => "normal",
-            "font-weight"           => "300 800",
-            "font-feature-settings" => '"calt" on, "tnum" on, "frac" on, "ss01" on, "ss02" on'
-    ], [
-            ".is-italic" => [
-                    "font-family" => "Inter Italic",
-                    "font-style"  => "italic",
-            ]
-    ] );
-    $fonts[] = new GGL_Font( "Material Symbols", get_stylesheet_directory_uri() . "/assets/fonts/icons.woff2", "woff2", [
-            "font-weight"  => "100 700",
-            "font-style"   => "normal",
-            "font-display" => "swap",
-    ], [
-            ".material-symbols"        => [
-                    "font-family"                => "'Material Symbols'",
-                    "font-weight"                => "normal",
-                    "font-style"                 => "normal",
-                    "font-size"                  => "inherit",
-                    "line-height"                => "1",
-                    "letter-spacing"             => "normal",
-                    "text-transform"             => "none",
-                    "display"                    => "inline-block",
-                    "white-space"                => "nowrap",
-                    "word-wrap"                  => "normal",
-                    "direction"                  => "ltr",
-                    "-moz-font-feature-settings" => "'liga'",
-                    "-moz-osx-font-smoothing"    => "grayscale",
-                    "font-variation-settings"    => "'FILL' 0"
-            ],
-            ".material-symbols.filled" => [
-                    "font-variation-settings" => "'FILL' 1"
-            ]
-    ] );
-
-    if ( is_user_logged_in() ) {
-        $fonts[] = new GGL_Font( "Simple Icons", get_stylesheet_directory_uri() . "/assets/fonts/simple-icons.woff2", "woff2", additional_classes: [
-                ".si" => [
-                        "font-family"    => "'Simple Icons', sans-serif",
-                        "font-style"     => "normal",
-                        "vertical-algin" => "middle"
-                ],
-        ] );
-    }
-
-    /**
-     * @type GGL_Font[]
-     */
-    define( "FONT_REGISTRY", $fonts );
-}
-
-function ggl_enqueue_scripts(): void {
-    wp_enqueue_script( 'menu-toggle', get_stylesheet_directory_uri() . '/assets/js/menu-toggle.js', ver: md5_file( get_stylesheet_directory() . '/assets/js/menu-toggle.js' ), args: [ 'strategy' => 'defer' ] );
-    wp_enqueue_script( 'list-toggle', get_stylesheet_directory_uri() . '/assets/js/program-list-toggle.js', ver: md5_file( get_stylesheet_directory() . '/assets/js/program-list-toggle.js' ), args: [ 'strategy' => 'defer' ] );
-}
-
-function ggl_enqueue_styles() {
-    wp_enqueue_style( 'dashicons' );
-    if ( is_user_logged_in() ) {
-        wp_enqueue_style( "simple-icons", get_stylesheet_directory_uri() . '/assets/css/simple-icons.css', ver: md5_file( get_stylesheet_directory() . "/assets/css/simple-icons.css" ) );
-    }
-
-    if ( defined( "WP_DEBUG" ) && WP_DEBUG ) {
-        wp_enqueue_style( "gegenlicht-main", get_stylesheet_directory_uri() . '/style.css', ver: md5_file( get_stylesheet_directory() . '/style.css' ) );
-    } else {
-        wp_enqueue_style( "gegenlicht-main", get_stylesheet_directory_uri() . '/style.min.css', ver: md5_file( get_stylesheet_directory() . '/style.min.css' ) );
-    }
-
-    if ( function_exists( 'ggl_special_program_get_stylesheet_path' ) ) {
-        if ( is_front_page() ) {
-            foreach ( get_theme_mod( 'displayed_special_programs' ) as $termID ) {
-                $term      = get_term( $termID, "special-program" );
-                $path      = ggl_special_program_get_stylesheet_path( $term );
-                $http_path = str_replace( get_home_path(), "/", $path );
-                wp_enqueue_style( $term->slug, $http_path, ver: md5_file( $path ) );
-            }
-
-        }
-        if ( is_singular( [ 'movie', 'event' ] ) ) {
-            $specialProgram = rwmb_get_value( "program_type" ) == "special_program" ? rwmb_get_value( "special_program" ) : false;
-            if ( ! $specialProgram ) {
-                return;
-            }
-            $path      = ggl_special_program_get_stylesheet_path( $specialProgram );
-            $http_path = str_replace( get_home_path(), "/", $path );
-            wp_enqueue_style( $specialProgram->slug, $http_path, ver: md5_file( $path ) );
-        }
-
-        if ( is_page() ) {
-            $overwrite_page_styles = rwmb_get_value( "overwrite_page_styles" );
-            if ( $overwrite_page_styles ) {
-                $specialProgram = rwmb_get_value( "special_program" );
-                $path           = ggl_special_program_get_stylesheet_path( $specialProgram );
-                $http_path      = str_replace( get_home_path(), "/", $path );
-                wp_enqueue_style( $specialProgram->slug, $http_path, ver: md5_file( $path ) );
-            }
-        }
-
-        if ( is_tax( 'special-program' ) ) {
-            $specialProgram = get_queried_object();
-            $path           = ggl_special_program_get_stylesheet_path( $specialProgram );
-            $http_path      = str_replace( get_home_path(), "/", $path );
-            wp_enqueue_style( $specialProgram->slug, $http_path, ver: md5_file( $path ) );
-        }
-
-    }
-}
-
-
-function ggl_remove_default_styles() {
-    wp_dequeue_style( 'global-styles-inline-css' );
-    wp_dequeue_style( 'wp-block-library-css' );
-    wp_dequeue_style( 'wp-block-library' );
-    wp_dequeue_style( 'wp-block-library-theme' );
-    wp_dequeue_style( 'wc-blocks-style' );
-    wp_dequeue_style( 'classic-theme-styles' );
-    wp_dequeue_style( "global-styles" );
-}
-
-
-function ggl_disable_tinymce_emojis() {
-    add_filter( 'tiny_mce_plugins', function ( $plugins ) {
-        if ( is_array( $plugins ) ) {
-            return array_diff( $plugins, array( 'wpemoji' ) );
-        } else {
-            return array();
-        }
-    } );
-}
-
-function ggl_disable_wp_emoji_styles(): void {
-    remove_action( 'wp_head', 'print_emoji_detection_script', 7 );
-    remove_action( 'admin_print_scripts', 'print_emoji_detection_script' );
-    remove_action( 'wp_print_styles', 'print_emoji_styles' );
-    remove_action( 'admin_print_styles', 'print_emoji_styles' );
-
-}
-
-function ggl_disable_emoji_staticization(): void {
-    remove_action( 'the_content_feed', 'wp_staticize_emoji', 7 );
-    remove_filter( 'the_content_feed', 'wp_staticize_emoji' );
-    remove_filter( 'comment_text_rss', 'wp_staticize_emoji' );
-    remove_filter( 'wp_mail', 'wp_staticize_emoji_for_email' );
-}
-
-function ggl_setup_theme_supports(): void {
-    add_theme_support( "post-thumbnails" );
-    add_theme_support( "automatic-feed-links" );
-    add_theme_support( 'editor-styles' );
-}
-
-
-function ggl_add_image_sizes(): void {
-    add_image_size( 'mobile', 800, 1000, crop: true );
-    add_image_size( 'desktop', 800, 450, crop: true );
-
-}
-
-add_editor_style( 'editor.css' );
-
-require_once "src/inc/theme-functions.php";
+add_filter( 'update_themes_cinema-press.net', 'cinema_press__check_theme_updates', 10, 3 );

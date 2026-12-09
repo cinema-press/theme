@@ -1,0 +1,406 @@
+/*
+Theme Name: CinemaPress
+Theme URI: https://github.com/unikino-gegenlicht/wordpress-theme
+Author: Jan Eike Suchard, Philip Kaufmann
+Author URI: https://gegenlicht.net/team/jan, https://gegenlicht.net/team/philip
+Description: The CinemaPress theme offers small student lead cinemas a possibility to easily integrate the contents provided by the CinemaPress plugin into their website. In addition, the theme also generates <a href="https://schema.org">Schema.org</a> markup in case YoastSEO is not installed on the website.
+Tags: entertainment,one-column,custom-logo,custom-colors,custom-menu,featured-images,theme-options,translation-ready,footer-widgets,theme-options
+VERSION: CINEMA_PRESS_THEME_VERSION
+Requires at least: 6.7
+Tested up to: 7.1
+Requires PHP: 8.4
+License: EUPL-1.2
+License URI: https://joinup.ec.europa.eu/sites/default/files/custom-page/attachment/2020-03/EUPL-1.2%20EN.txt
+Text Domain: cinema-press-theme
+Domain Path: /i18n
+Update URI: https://cinema-press.net/wordpress/theme.json
+ */
+
+:root {
+  font-feature-settings: "calt", "tnum", "case", "ss02", "ss03";
+  overflow-wrap: anywhere;
+  word-break: auto-phrase;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 4 4;
+
+  --max-content-width: 800px;
+  --content-padding: 0.75em;
+  --bulma-hr-margin: 0.75rem 0;
+  --border-thickness: 2px;
+  --shared-border-thickness: calc(var(--border-thickness) / 2);
+
+  --heading-font: "Readex Pro";
+  --text-font: "InterVariable";
+
+
+  --bulma-hr-background-color: var(--bulma-body-color);
+  --bulma-text-strong: var(--bulma-body-color) !important;
+  --bulma-strong-color: var(--bulma-body-color);
+  --bulma-navbar-burger-color: var(--bulma-body-color) !important;
+  --bulma-link: var(--bulma-body-color) !important;
+  --bulma-link-text: var(--bulma-body-color) !important;
+  --bulma-button-border-width: var(--border-thickness);
+  --bulma-border: var(--bulma-body-color);
+  --bulma-navbar-item-color: var(--bulma-body-color) !important;
+  --bulma-navbar-tab-hover-border-bottom-color: transparent !important;
+  --bulma-control-border-width: var(--border-thickness);
+
+  --bulma-text-strong-l: var(--l-text);
+  --bulma-title-l: var(--l-text);
+
+  --bulma-primary-h: var(--h);
+  --bulma-primary-s: var(--s);
+  --bulma-primary-l: var(--l);
+
+  --bulma-scheme-h: var(--h);
+  --bulma-scheme-s: var(--s);
+  --bulma-scheme-main-l: var(--l);
+
+  --bulma-text-h: var(--h-text);
+  --bulma-text-s: var(--s-text);
+  --bulma-text-l: var(--l-text);
+}
+
+html {
+  background-color: var(--bulma-body-background-color);
+}
+
+h1, h2, h3, h4, h5, h6,
+.wp-block-heading,
+.content h1, .content h2, .content h3, .content h4, .content h5, .content h6 {
+  font-family: var(--heading-font), sans-serif;
+  text-transform: uppercase !important;
+  font-size: var(--heading-size);
+  font-weight: bold !important;
+  text-align: left !important;
+
+  &.has-border-bottom {
+    border-bottom: var(--border-thickness) solid var(--bulma-body-color) !important;
+  }
+}
+
+.font-heading, .font-readex {
+  font-family: var(--heading-font), sans-serif;
+}
+
+.font-normal, .font-inter {
+  font-family: var(--text-font), sans-serif;
+}
+
+.content-container {
+  max-width: var(--max-content-width);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--content-padding);
+  padding-right: var(--content-padding);
+}
+
+.screening-info {
+  header {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    border-top: var(--border-thickness) solid var(--bulma-body-color);
+    border-bottom: var(--shared-border-thickness) solid var(--bulma-body-color);
+    padding-top: 0.5em;
+    padding-bottom: 0.5em;
+  }
+
+  .content {
+    .title {
+      font-family: var(--heading-font), sans-serif;
+      text-transform: uppercase;
+      border-top: var(--shared-border-thickness) solid var(--bulma-body-color);
+      border-bottom: var(--border-thickness) solid var(--bulma-body-color);
+      padding: .5ex 0;
+    }
+  }
+}
+
+.wp-block-separator {
+  border: none !important;
+}
+
+.button {
+  white-space: unset;
+  border-radius: 0 !important;
+
+  &.is-outlined {
+    --bulma-button-border-width: var(--bulma-control-border-width);
+
+    border-color: var(--bulma-body-color) !important;
+    color: var(--bulma-body-color);
+    background-color: var(--bulma-body-background-color);
+
+    &:hover {
+      border-color: var(--bulma-body-background-color);
+      color: var(--bulma-body-background-color);
+      background-color: var(--bulma-body-color);
+    }
+  }
+}
+
+.tag {
+  background-color: var(--bulma-body-background-color);
+  border: var(--bulma-body-color) solid var(--bulma-control-border-width);
+  color: var(--bulma-body-color);
+}
+
+
+.footer {
+  --bulma-footer-padding: 1rem 0 3rem !important;
+}
+
+h1 {
+  --heading-size: 2rem;
+}
+
+h2 {
+  --heading-size: 1.75rem;
+}
+
+h3 {
+  --heading-size: 1.5rem;
+}
+
+h4 {
+  --heading-size: 1.25rem;
+}
+
+h5 {
+  --heading-size: 1.15rem;
+}
+
+h6 {
+  --heading-size: 1rem;
+}
+
+.movie-list, .proposal-list {
+
+  flex-basis: 66%;
+
+  .movie-list-title, .proposal-list-title {
+    font-family: var(--heading-font), sans-serif;
+    text-transform: uppercase;
+    padding: 0.25rem;
+    font-size: 1.25rem;
+    background-color: var(--bulma-body-color);
+    color: var(--bulma-body-background-color);
+  }
+
+  .proposal-list-title {
+    background-color: var(--bulma-body-background-color) !important;
+    color: var(--bulma-body-color) !important;
+  }
+
+  .movie-list-entries {
+    .entry {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--bulma-content-heading-color);
+
+      .movie-title {
+        line-height: 1.125;
+        margin-top: 0.2rem;
+        margin-bottom: 0.2rem;
+      }
+
+      border-bottom: var(--border-thickness) solid var(--bulma-content-heading-color);
+
+    }
+  }
+}
+
+a.navbar-item.is-active {
+  background-color: transparent !important;
+  color: var(--bulma-body-color) !important;
+  text-decoration: underline;
+  text-decoration-thickness: var(--border-thickness) !important;
+}
+
+a.navbar-item {
+  background-color: transparent !important;
+  color: var(--bulma-body-color) !important;
+}
+
+.marquee {
+  --height: 2rem;
+  --gap: 1rem;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  user-select: none;
+  gap: var(--gap);
+  height: var(--height);
+  margin: auto 0;
+}
+
+.marquee-content {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-evenly;
+  min-width: 100%;
+  gap: var(--gap);
+  animation: scroll 20s linear infinite;
+
+  &:first-child {
+    padding-left: var(--gap);
+    padding-top: var(--gap);
+    padding-bottom: var(--gap);
+  }
+
+  &:last-child {
+    padding-top: var(--gap);
+    padding-bottom: var(--gap);
+    padding-right: var(--gap);
+  }
+}
+
+@keyframes scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-100% - var(--gap)));
+  }
+}
+
+
+/* Pause animation when reduced-motion is set */
+@media (prefers-reduced-motion: reduce) {
+  .marquee-content {
+    animation-play-state: paused !important;
+  }
+}
+
+
+header > nav.navbar {
+  border-bottom: var(--border-thickness) solid var(--bulma-body-color);
+}
+
+* {
+  scrollbar-color: var(--bulma-body-color) var(--bulma-body-background-color);
+  scrollbar-width: thin;
+}
+
+picture.team-member {
+  max-height: 250px;
+  display: block;
+  align-content: center;
+
+  img {
+    filter: saturate(0);
+    mix-blend-mode: multiply;
+    object-fit: cover;
+  }
+}
+
+
+@media (prefers-color-scheme: dark) {
+  picture.team-member {
+    background-color: var(--bulma-body-color);
+  }
+}
+
+.footer {
+  --fg: var(--bulma-body-background-color);
+  --bg: var(--bulma-body-color);
+  --bulma-footer-background-color: var(--bg) !important;
+  --bulma-footer-color: var(--fg) !important;
+  --bulma-link-text: var(--bulma-footer-color) !important;
+  --bulma-content-heading-color: var(--bulma-footer-color) !important;
+  --bulma-hr-background-color: var(--fg) !important;
+  color: var(--bulma-footer-color) !important;
+
+  & > * {
+    --bulma-body-color: var(--bulma-footer-color) !important;
+
+    & > * {
+      --bulma-body-color: var(--bulma-footer-color) !important;
+
+    }
+  }
+}
+
+.teamie-grid {
+  --bulma-grid-gap: 0.75rem;
+  --bulma-grid-column-min: 20%;
+  --bulma-grid-cell-column-span: 1;
+  --bulma-grid-cell-row-span: 1;
+  gap: var(--bulma-grid-gap);
+  column-gap: var(--bulma-grid-column-gap, var(--bulma-grid-gap));
+  row-gap: var(--bulma-grid-row-gap, var(--bulma-grid-gap));
+  grid-template-columns: repeat(auto-fit, minmax(var(--bulma-grid-column-min), 1fr));
+  grid-template-rows: auto;
+  display: grid;
+
+  margin-bottom: 3rem;
+
+  .teamie, .cell {
+    grid-column-end: span var(--bulma-grid-cell-column-span);
+    grid-column-start: var(--bulma-grid-cell-column-start);
+    grid-row-end: span var(--bulma-grid-cell-row-span);
+    grid-row-start: var(--bulma-grid-cell-row-start);
+
+    picture.team-member {
+      max-width: 250px !important;
+      max-height: 332.5px;
+      height: fit-content;
+      aspect-ratio: 3 / 4 !important;
+    }
+  }
+}
+
+.proposing-teamie {
+  width: 187.5px;
+  align-content: center;
+}
+
+.multiple-proposers {
+  display: inline-flex;
+  gap: 0.5em;
+
+  .proposing-teamie {
+    min-width: 187.5px;
+    width: fit-content;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .proposing-teamie {
+    background-color: var(--bulma-body-background-color) !important;
+
+    figure.team-member {
+      background-color: var(--bulma-body-background-color) !important;
+    }
+  }
+}
+
+.icon-text {
+  align-items: center !important;
+}
+
+.rules {
+  ul {
+    margin-inline-start: unset !important;
+
+    & > li {
+      &::marker {
+        display: none;
+      }
+
+      padding-top: 0.5rem;
+      padding-bottom: 0.5rem;
+
+      margin-top: 0.75rem;
+      margin-bottom: 0.75rem;
+
+      background-color: var(--bulma-body-color) !important;
+      color: var(--bulma-body-background-color) !important;
+
+      box-shadow: rgba(0, 0, 0, 0.1) 0px 4px 12px;
+    }
+  }
+}

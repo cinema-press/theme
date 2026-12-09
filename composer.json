@@ -1,16 +1,21 @@
 {
-  "name": "gegenlicht/wordpress-theme",
-  "type": "wordpress-theme",
-  "license": "EUPL-1.2",
-  "authors": [
-    {
-      "name": "Jan Eike Suchard",
-      "email": "60288203+dr4hcu5-jan@users.noreply.github.com"
+    "name": "unikino-gegenlicht/cinema-press-theme",
+    "license": "EUPL-1.2",
+    "authors": [
+        {
+            "name": "Jan Eike Suchard",
+            "email": "60288203+dr4hcu5-jan@users.noreply.github.com"
+        }
+    ],
+    "require": {
+        "ext-intl": "*",
+        "ext-gettext": "*",
+        "spatie/schema-org": "^5.0",
+        "symfony/config": "8.1.11.0"
+    },
+    "require-dev": {
+        "szepeviktor/phpstan-wordpress": "^2.0",
+        "wp-cli/wp-cli": "^2.12",
+        "wp-cli/i18n-command": "^2.7"
     }
-  ],
-  "require": {
-    "twig/twig": "^3.0",
-    "league/iso3166": "^4.4",
-    "arraypress/wp-accept-language-utils": "@dev"
-  }
 }

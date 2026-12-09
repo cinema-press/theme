@@ -1,66 +1,59 @@
 <?php
-defined( 'ABSPATH' ) || exit;
-?>
+/*
+ * Copyright (c) 2026. Unikino GEGENLICHT. Licensed under the EUPL v1.2 or later
+ */
 
-<footer class="footer has-text-primary">
-    <div class="content">
-        <h5 class="is-size-3 no-separator my-0 font-ggl is-uppercase has-text-primary">
-            <?= str_replace( ' ', '<br class="is-hidden-tablet"/> ', get_bloginfo( 'name' ) ) ?>
-        </h5>
-        <hr class="separator is-primary"/>
-        <div class="is-flex is-align-items-center my-3 are-primary is-flex-wrap-wrap links">
-            <?php if ( ! empty( get_theme_mod( 'displayed_social_medias' ) ?? [] ) ): ?>
-            <?php foreach ( get_theme_mod( 'displayed_social_medias' ) as $socialMedia => $entry ): ?>
-                <a rel="me" href="<?= get_theme_mod( "social_medias" )[ $entry ] ?>"><span
-                            class="icon-text"><span class="is-underlined"><?= ucfirst( $entry ) ?></span><span
-                                class="material-symbols ml-1">open_in_new</span></span> </a>
-            <?php endforeach; ?>
-            <?php endif; ?>
-            <a rel="me" href="mailto:<?= get_theme_mod( 'general_email' ) ?>">
-                    <span
-                            class="icon-text"><span class="is-underlined">E-Mail</span><span
-                                class="material-symbols ml-1">open_in_new</span></span>
-            </a>
+defined( 'ABSPATH' ) || exit;
+
+?>
+<footer class="footer m-0 <?= join(" ", $args["classes"] ?? []) ?>">
+    <div class="content-container ">
+        <p class="is-size-2 mb-0 font-readex"><?php bloginfo( 'name' ); ?></p>
+        <p class="font-readex"><?php bloginfo( 'description' ) ?></p>
+        <hr>
+        <div class="is-flex">
+            <?php
+            $navigation_items = wp_get_nav_menu_items( wp_get_nav_menu_name( 'footer' ) ) ?: [];
+            for ( $i = 0; $i < count( $navigation_items ); $i ++ ) {
+                $item         = $navigation_items[ $i ];
+                $isActivePage = $item->url === ( home_url( $wp->request ) . '/' ) || $item->url === ( home_url( $wp->request ) );
+                ?>
+                <a class="pr-1" href="<?= $item->url ?>"><span class="icon-text"><span
+                                class="font-readex"><?= $item->title ?></span><span class="icon"><i
+                                    class="fa-utility fa-semibold fa-arrow-up-right-from-square"></i></span></span></a>
+                <?php
+                if ( $i < count( $navigation_items ) - 1 ) {
+                    ?>
+                        <p class="pr-1 m-0">|</p>
+                    <?php
+                }
+            }
+            ?>
         </div>
-        <hr class="separator is-primary"/>
-        <div class="has-text-primary my-5 is-flex is-align-items-top is-flex-wrap-wrap is-justify-content-space-evenly is-row-gap-2.5">
-            <?php if ( in_array( "postal", get_theme_mod( "displayed_addresses" ) ?: [] ) ): ?>
-                <div class="is-flex-grow-1">
-                    <h5 class="has-text-weight-semibold has-text-primary no-separator is-size-6 is-underlined"><?= esc_html__( 'Postal Address', 'gegenlicht' ) ?></h5>
-                    <address class="has-text-primary" style="user-select: text">
-                        <?= nl2br( get_theme_mod( 'address' )["postal"] ) ?>
-                    </address>
-                </div>
-            <?php endif; ?>
-            <?php if ( in_array( "visitor", get_theme_mod( "displayed_addresses" ) ?: [] ) ): ?>
-                <div class="is-flex-grow-1">
-                    <h5 class="has-text-weight-semibold has-text-primary no-separator is-size-6 is-underlined"><?= esc_html__( 'Visitor Address', 'gegenlicht' ) ?></h5>
-                    <address class="has-text-primary" style="user-select: text">
-                        <?= nl2br( get_theme_mod( 'address' )["visitor"] ) ?>
-                    </address>
-                </div>
-            <?php endif; ?>
-        </div>
-        <hr class="separator is-primary"/>
-        <div class="has-text-primary my-5">
-            <h5 class="is-size-6 has-text-weight-semibold has-text-primary no-separator"><?= esc_html__( 'Youth Protection Officer', 'gegenlicht' ) ?></h5>
-            <p class="mb-0"><?= get_theme_mod( 'youth_protection_officer' )['name'] ?? 'MISSING' ?></p>
-            <p><?= str_replace( "@", " (at) ", ( get_theme_mod( 'youth_protection_officer' )['email'] ?? "missing@missing" ) ) ?></p>
-        </div>
-        <div class="is-flex is-align-items-center mb-2 mt-5 has-text-primary links are-primary is-flex-wrap-wrap">
-            <a class="" role="link"
-               href="<?= get_home_url( path: get_page_uri( get_theme_mod( 'impress_page' ) ) ) ?>"><?= esc_html__( 'Impress', 'gegenlicht' ) ?></a>
-            <a class="" role="link" href="<?= get_privacy_policy_url() ?>"
-               rel="privacy-policy"><?= esc_html__( 'Privacy Policy', 'gegenlicht' ) ?></a>
-            <a class="" role="link"
-               href="<?= get_home_url( path: get_page_uri( get_theme_mod( 'contact_page' ) ?? - 1 ) ?? "" ) ?>"><?= esc_html__( 'Contact', 'gegenlicht' ) ?></a>
-        </div>
-        <div class="mt-4">
-            <img loading="lazy" width="150" height="39" style="object-fit: scale-down" alt="made by humans. not by ai"
-                 src="<?= get_stylesheet_directory_uri() ?>/assets/img/no-ai.svg"/>
+        <hr>
+        <?php dynamic_sidebar('footer') ?>
+        <hr>
+        <div class="is-flex">
+            <?php
+            $navigation_items = wp_get_nav_menu_items( wp_get_nav_menu_name( 'footer_bottom' ) ) ?: [];
+            for ( $i = 0; $i < count( $navigation_items ); $i ++ ) {
+                $item         = $navigation_items[ $i ];
+                $isActivePage = $item->url === ( home_url( $wp->request ) . '/' ) || $item->url === ( home_url( $wp->request ) );
+                ?>
+                <a class="pr-1" href="<?= $item->url ?>"><span class="icon-text"><span
+                                class="font-readex"><?= $item->title ?></span><span class="icon"><i
+                                    class="fa-utility fa-semibold fa-arrow-up-right-from-square"></i></span></span></a>
+                <?php
+                if ( $i < count( $navigation_items ) - 1 ) {
+                    ?>
+                    <p class="pr-1 m-0">|</p>
+                    <?php
+                }
+            }
+            ?>
         </div>
     </div>
 </footer>
-<?php wp_footer(); ?>
+<?php do_action('wp_footer') ?>
 </body>
 </html>

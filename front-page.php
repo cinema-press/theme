@@ -1,308 +1,257 @@
 <?php
+/*
+ * Copyright (c) 2026. Unikino GEGENLICHT. Licensed under the EUPL v1.2 or later
+ */
 defined( 'ABSPATH' ) || exit;
 define( "DONOTCACHEPAGE", true );
 
+$semester_id = get_theme_mod( 'displayed_semester' );
+$query       = new WP_Query( array(
+        'post_type'      => 'screening',
+        'posts_per_page' => - 1,
+        'meta_query'     => array(
+                'key'     => 'screening_start',
+                'value'   => date( 'Y-m-d H:i:s' ),
+                'compare' => '>=',
+        ),
+        'tax_query'      => array(
+                array(
+                        'taxonomy' => 'semester',
+                        'terms'    => $semester_id,
+                        'field'    => 'slug',
+                )
+        ),
+        'meta_key'       => 'screening_start',
+        'orderby'        => 'meta_value',
+        'order'          => 'ASC',
+) );
 
-$fallbackImage = get_theme_mod( 'anonymous_image' );
-$semesterID    = get_theme_mod( 'displayed_semester' );
-$upcoming      = ggl_get_advertisements( $semesterID );
-
-
-get_header();
-$is_break_period = defined("GGL_BREAK_PERIOD") && GGL_BREAK_PERIOD;
-
-?>
-    <main class="px-2 mb-6 page-content">
-<?php if ( empty( $upcoming ) || $is_break_period || ( defined( "GGL_ANNOUNCE_NEW_PROGRAM" ) && GGL_ANNOUNCE_NEW_PROGRAM ) ):
-    get_template_part( "intermission" );
+$post = array_shift( $query->posts );
+if ( $post !== null ):
+    get_header();
+    setup_postdata( $post );
     ?>
-    <div class="page-content">
-        <hr class="separator">
-    </div>
-<?php else:
-    $upcoming = array_filter( $upcoming  );
-    for ( $i = 0; $i < count( $upcoming ); $i ++ ):
-        get_template_part( "src/partials/movie-advertisement", args: [
-                "post_id"  => $upcoming[ $i ]->ID,
-                "last"     => $i == ( count( $upcoming ) - 1 ),
-                "followUp" => $i != 0
-        ] );
-    endfor;
-    wp_reset_postdata(); ?>
-
-    <?php
-
-    $lastDisplayed                   = end( $upcoming );
-    $lastAdvertisementScreeningStart = (int) rwmb_get_value( "screening_date", post_id: $lastDisplayed->ID );
-
-    while ( have_posts() ): the_post();
-        if ( ( (int) rwmb_get_value( "screening_date" ) ) <= $lastAdvertisementScreeningStart ) {
-            continue;
-        }
-        $screeningMonth                     = date( 'F', (int) rwmb_get_value( 'screening_date' ) );
-        $monthlyMovies[ $screeningMonth ][] = $post;
-    endwhile;
-    ?>
-
-    <?php if ( ! empty( $monthlyMovies ) ) : ?>
-
-    <h1 id="program"
-        class="title is-uppercase mb-1"><?= esc_html__( 'Our Semester Program', 'gegenlicht' ) ?></h1>
-
-
-    <div class="is-flex is-justify-content-space-between is-align-items-center">
-        <div>
-            <p><?= esc_html__( 'Main Program Only', 'gegenlicht' ) ?></p>
-        </div>
-        <span class="icon is-large  is-clickable" role="button"
-              onclick="toggleSpecialProgramDisplay()">
-                <span class="material-symbols" id="programSwitcher"
-                      style="font-size: 48px; font-variation-settings: 'wght' 100, 'GRAD' 0, 'opsz' 48; font-weight: 100;">toggle_off</span>
-            </span>
-    </div>
-    <hr class="separator mb-6" style="margin-top: 0.25rem;"/>
-    <?php foreach ( $monthlyMovies as $month => $posts ) : get_template_part( "src/partials/movie-list", args: [
-            "title" => esc_html__( $month, 'gegenlicht' ),
-            "posts" => $posts
-    ] ) ?>
-    <?php endforeach; ?>
-<?php else: ?>
-    <div class="content">
-        <?= apply_filters( "the_content", get_theme_mod( "semester_break_premonition_text" )[ substr(get_user_locale(), 0, 2)  ] ?? "" ) ?>
-    </div>
-<?php endif; ?>
-    <?php get_template_part( 'src/partials/button', args: [
-        'href'    => get_post_type_archive_link( 'movie' ),
-        'content' => __( 'To the Archive', 'gegenlicht' )
-] ) ?>
-    </main>
-    <?php foreach ( get_theme_mod( 'displayed_special_programs' ) as $termID ) : $termID = (int) $termID;
-    get_template_part( "src/partials/special-program", args: [ "id" => $termID, "semester" => $semesterID ] );
-endforeach; endif;?>
-<?php if ( in_array( 'team', get_theme_mod( 'displayed_blocks', [] ) ) ): ?>
-    <style>
-        #team {
-            --bulma-body-color: <?= get_theme_mod('teamBlock_text_color')['light'] ?? 'inherit' ?> !important;
-            --bulma-body-background-color: <?= get_theme_mod('teamBlock_background_color')['light'] ?? 'inherit' ?> !important;
-
-            background-color: var(--bulma-body-background-color) !important;
-
-            color: var(--bulma-body-color) !important;
-            background-clip: padding-box;
-
-
-            > * {
-                color: var(--bulma-body-color) !important;
-            }
-
-            .button {
-                border-color: var(--bulma-body-color) !important;
-
-                > * {
-                    color: var(--bulma-body-color) !important;
-                }
-            }
-        }
-
-        @media (prefers-color-scheme: dark) {
-            #team {
-                --bulma-body-color: <?= get_theme_mod('teamBlock_text_color')['dark'] ?? 'inherit' ?> !important;
-                --bulma-body-background-color: <?= get_theme_mod('teamBlock_background_color')['dark'] ?? 'inherit' ?> !important;
-            }
-        }
-    </style>
-    <article id="team" class="py-5">
-        <div class="page-content content">
-            <?php if ( get_theme_mod( 'team_block_image' ) ):
-                get_template_part( 'src/partials/responsive-image', args: [
-                        'image_url'        => wp_get_attachment_image_url( get_theme_mod( 'team_block_image' ), 'desktop' ),
-                        'mobile_image_url' => wp_get_attachment_image_url( get_theme_mod( 'team_block_image' ), 'mobile' )
-                ] );
-            endif; ?>
-            <h2><?= get_theme_mod( "team_block_title" )[ substr(get_user_locale(), 0, 2)  ] ?? "Please set this value!" ?></h2>
-            <?php
-            $raw = get_theme_mod( 'team_block_text' )[ substr(get_user_locale(), 0, 2)  ] ?? "";
-            echo apply_filters( "the_content", $raw );
-            ?>
-            <?php get_template_part( 'src/partials/button', args: [
-                    'href'    => get_post_type_archive_link( 'team-member' ),
-                    'content' => __( 'To the team', 'gegenlicht' )
-            ] ) ?>
-        </div>
-    </article>
-    <div class="page-content">
-        <hr class="separator is-only-darkmode"/>
-    </div>
-<?php endif; ?>
-
-<?php if ( in_array( 'location', get_theme_mod( 'displayed_blocks', [] ) ) ): ?>
-    <style>
-        #location {
-
-            --bulma-body-background-color: <?= get_theme_mod('location_block_bg_color')['light'] ?? "inherit" ?>;
-            --bulma-body-color: <?= get_theme_mod('location_block_text_color')['light'] ?? "inherit" ?>;
-
-            color: var(--bulma-body-color) !important;
-            background-color: var(--bulma-body-background-color) !important;
-
-            background-clip: padding-box;
-
-
-            > * {
-                color: var(--bulma-body-color) !important;
-            }
-
-            .button {
-                border-color: var(--bulma-body-color) !important;
-
-                > * {
-                    color: var(--bulma-body-color) !important;
-                }
-            }
-        }
-
-        @media (prefers-color-scheme: dark) {
-            #location {
-                --bulma-body-color: <?= get_theme_mod('location_block_text_color')['dark'] ?? 'inherit' ?> !important;
-                --bulma-body-background-color: <?= get_theme_mod('location_block_bg_color')['dark'] ?? 'inherit' ?> !important;
-            }
-        }
-    </style>
-    <article id="location" class="py-5">
-        <div class="page-content content">
-            <div class="">
-                <?php if ( get_theme_mod( 'location_block_image' ) ): ?>
-                    <?php get_template_part( 'src/partials/responsive-image', args: [
-                            'image_url'    => wp_get_attachment_image_url( get_theme_mod( 'location_block_image' ), 'full' ),
-                            'disable16by9' => true,
-                            'style'        => 'object-position: 15%;'
-                    ] ) ?>
-                <?php endif; ?>
-                <h2><?= get_theme_mod( "location_block_title" )[ substr(get_user_locale(), 0, 2)  ] ?? "Content Not Set" ?></h2>
-                <?php
-                $raw = get_theme_mod( 'location_block_text' )[ substr(get_user_locale(), 0, 2)  ] ?? "";
-                echo apply_filters( "the_content", $raw );
-                ?>
-                <?php
-                get_template_part( "src/partials/button", args: [
-                        "href"     => get_page_link( get_theme_mod( 'location_detail_page' ) ?? '#' ),
-                        "content"  => esc_html__( 'To our Location', 'gegenlicht' ),
-                        "external" => false
-                ] );
-                ?>
-            </div>
-
-        </div>
-    </article>
-<?php endif; ?>
-    <div class="page-content">
-        <hr class="separator is-only-darkmode"/>
-    </div>
-<?php if ( in_array( 'cooperations', get_theme_mod( 'displayed_blocks', [] ) ) ): ?>
-    <style>
-        #cooperations {
-            --bulma-body-background-color: <?= get_theme_mod('cooperations_background_color')['light'] ?? 'inherit' ?>;
-            --bulma-body-color: <?= get_theme_mod('cooperations_text_color')['light'] ?? 'inherit' ?>;
-
-
-            color: var(--bulma-body-color) !important;
-            background-color: var(--bulma-body-background-color) !important;
-
-            background-clip: padding-box;
-
-
-            & > * {
-                color: var(--bulma-body-color) !important;
-
-            }
-
-            .marquee-content {
-                animation: scroll 60s linear infinite;
-                gap: 1.5rem;
-            }
-
-            figure {
-                align-content: space-around;
-            }
-        }
-
-        @media (prefers-color-scheme: dark) {
-            #cooperations {
-                --bulma-body-background-color: <?= get_theme_mod('cooperations_background_color')['dark'] ?? 'inherit' ?>;
-                --bulma-body-color: <?= get_theme_mod('cooperations_text_color')['dark'] ?? 'inherit' ?>;
-            }
-        }
-    </style>
-    <article id="cooperations" class="py-5">
-        <div class="page-content">
-            <?php
-
-            $externalsQuery = new WP_Query( [
-                    'post_type'  => [ 'cooperation-partner' ],
-                    'orderby'    => 'rand',
-                    "do_preload" => false,
-            ] );
-
-            if ( $externalsQuery->have_posts() ) :
-
-                $postImages = array();
-
-                while ( $externalsQuery->have_posts() ) : $externalsQuery->the_post();
-                    get_post( $externalsQuery->post );
-                    if ( ! rwmb_meta( "supporter_display_first" ) ) {
-                        if ( count( $postImages ) > 6 ) {
-                            break;
-                        }
-                        $postImages[] = [ggl_get_partner_image_url($externalsQuery->post), get_permalink() ];
-                    }
-                endwhile;
-                wp_reset_postdata();
-                ?>
-                <div role="marquee" aria-live="off"
-                     aria-label="<?= esc_html__( 'Logos of ours Cooperation partners', 'gegenlicht' ) ?>"
-                     class="marquee" style="--height: 200px;">
-                    <div class="marquee-content is-align-items-center" style="height: 200px;">
-                        <?php foreach ( $postImages as $postImage ) : ?>
-                            <a href="<?= $postImage[1] ?>">
-                                <figure class="image marquee-image">
-                                    <img src="<?= $postImage[0] ?>" alt=""/>
-                                </figure>
-                            </a>
-                        <?php endforeach; ?>
-                    </div>
-                    <div class="marquee-content  is-align-items-center" style="height: 200px;">
-                        <?php foreach ( $postImages as $postImage ) : ?>
-                            <a href="<?= $postImage[1] ?>">
-                                <figure class="image marquee-image">
-                                    <img src="<?= $postImage[0] ?>" alt=""/>
-                                </figure>
-                            </a>
-                        <?php endforeach; ?>
-                    </div>
-                </div>
-            <?php endif; ?>
+    <main class="mb-6 content-container">
+        <article id="next-screening" class="pt-0 mt-3 screening-info">
+            <header>
+                <p><?= esc_html__( 'Next screening', 'cinema-press-theme' ) ?></p>
+                <p><?php rwmb_the_value( 'screening_start', [ 'format' => CINEMA_PRESS__DATETIME_FORMAT ] ) ?></p>
+            </header>
             <div class="content">
-                <h2><?= esc_html__( 'Our Cooperation Partners' ) ?></h2>
-                <p>
-                    <?php
-                    $raw = get_theme_mod( 'coop_block_text' )[ substr(get_user_locale(), 0, 2)  ] ?? "";
-                    echo apply_filters( "the_content", $raw );
-                    ?>
-                <p>
-                    <?php get_template_part( 'src/partials/button', args: [
-                            'href'    => get_post_type_archive_link( 'cooperation-partner' ),
-                            'content' => __( 'Our Cooperation Partners', 'gegenlicht' )
-                    ] ) ?>
-                </p>
-                <p>
-                    <?php get_template_part( 'src/partials/button', args: [
-                            'href'    => get_post_type_archive_link( 'supporter' ),
-                            'content' => __( 'Our supporters', 'gegenlicht' ),
-                    ] ) ?>
-                </p>
+                <h1 class="title"><?= rwmb_meta( 'original_title', post_id: rwmb_meta( 'movie' ) ) ?></h1>
+                <?php the_post_thumbnail(); ?>
+                <hr>
+                <a class="button is-outlined is-uppercase font-heading has-text-weight-extrabold is-fullwidth py-3 is-size-5"
+                   href="<?= get_permalink( $post ) ?>">
+                    <?= esc_html__( 'Open movie', 'cinema-press-theme' ) ?>
+                </a>
             </div>
+        </article>
+        <?php
+        $following_screening      = array_shift( $query->posts );
+        if ( $following_screening !== null ) :
+            $following_screening_start = new DateTime( rwmb_get_value( 'screening_start', post_id: $following_screening->ID ) );
+            $next_screening_start = new DateTime( rwmb_get_value( 'screening_start' ) );
 
+            $diff = $next_screening_start->diff( $following_screening_start );
+            if ( $diff->y == 0 && $diff->m == 0 && $diff->d == 0 && $diff->h < 5 ):
+                $post = $following_screening;
+                setup_postdata( $post );
+                ?>
+                <article id="following-screening" class="mt-6 pt-0 screening-info">
+                    <header>
+                        <p><?= esc_html__( 'and following at', 'cinema-press-theme' ) ?></p>
+                        <p><?php rwmb_the_value( 'screening_start', [ 'format' => CINEMA_PRESS__TIME_FORMAT ] ) ?></p>
+                    </header>
+                    <div class="content">
+                        <h1 class="title"><?= rwmb_meta( 'original_title', post_id: rwmb_meta( 'movie' ) ) ?></h1>
+                        <?php the_post_thumbnail(); ?>
+                        <hr>
+                        <a class="button is-outlined is-uppercase font-heading has-text-weight-extrabold is-fullwidth py-3 is-size-5"
+                           href="<?= get_permalink() ?>">
+                            <?= esc_html__( 'Open movie', 'cinema-press-theme' ) ?>
+                        </a>
+                    </div>
+                </article>
+            <?php
+            else:
+                $query->posts[] = $following_screening;
+            endif;
+        endif;
+
+
+        wp_reset_postdata();
+
+        $sorted_screenings = array();
+        foreach ( $query->posts as $post ) :
+            $screening_date                                        = date_create( rwmb_get_value( 'screening_start', [ 'format' => 'd.m.Y H:i:s' ], $post->ID ) );
+            $sorted_screenings[ $screening_date->format( 'F' ) ][] = $post;
+        endforeach;
+        ?>
+
+        <?php if ( empty( $sorted_screenings ) ): ?>
+            <div class="content mt-3">
+                <h2><?= esc_html__( 'Sadly, there is no more program for this semester', 'cinema-press-theme' ) ?></h2>
+                <?php echo wpautop( get_theme_mod( 'semester_break_premonition_text' ) ) ?>
+            </div>
+        <?php else: ?>
+            <div class="content mt-6">
+                <h2><?= esc_html__( 'The Semester Programme', 'cinema-press-theme' ) ?></h2>
+                <?php foreach ( $sorted_screenings as $month => $screenings ):  ?>
+                    <div class="movie-list mb-5">
+                        <p class="movie-list-title mb-0"><?= esc_html__( $month ) ?></p>
+                        <div class="movie-list-entries">
+                            <?php foreach ( $screenings as $post ): setup_postdata( $post ); ?>
+                                <a href="<?php the_permalink(); ?>"
+                                   class="entry is-flex-direction-row is-align-items-center">
+                                    <div>
+                                        <p class="m-0"><?php rwmb_the_value( 'screening_start', [ 'format' => CINEMA_PRESS__DATETIME_FORMAT ], $post->ID ) ?></p>
+                                        <h2 class="movie-title is-size-5 mt-0"><?php rwmb_the_value( 'german_title', post_id: rwmb_meta( 'movie' ) ) ?></h2>
+                                    </div>
+                                    <span class="icon is-medium">
+                                        <i class="fa-light fa-lg fa-chevron-right"></i>
+                                    </span>
+                                </a>
+                            <?php endforeach;
+                            wp_reset_postdata(); ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+
+
+    </main>
+<?php else: get_header( 'semester_break' ) ?>
+    <main class="mb-6 content-container content">
+        <h1 class="title"><?= esc_html__( 'Intermission', 'cinema-press-theme' ) ?></h1>
+        <figure class="image">
+            <picture style="filter: saturate(0);">
+                <source class="is-16by9" media="(min-width: 576px)"
+                        srcset="<?= wp_get_attachment_image_srcset( get_theme_mod( 'semester_break_image' ), size: 'desktop' ) ?: get_theme_file_uri( 'static/img/semester-break.jpg' ) ?>"/>
+                <?= wp_get_attachment_image( get_theme_mod( 'semester_break_image' ), size: 'mobile', attr: [ 'class' => 'is-3by4' ] ) ?: '<img src=' . get_theme_file_uri( 'static/img/semester-break.jpg' ) . '/>' ?>
+            </picture>
+        </figure>
+        <h2><?= esc_html( get_theme_mod( 'semester_break_tagline' ) ) ?></h2>
+        <?= apply_filters( 'the_content', get_theme_mod( 'semester_break_text' ) ) ?>
+    </main>
+<?php endif; ?>
+<?php if ( in_array( "team", get_theme_mod( 'displayed_blocks', [] ) ) ): ?>
+    <style>
+        #team-intro {
+            --bulma-body-color: <?= get_theme_mod('team_block_text_color', 'inherit') ?>;
+            --bulma-body-background-color: <?= get_theme_mod('team_block_background', 'inherit') ?>;
+            --bulma-content-heading-color: var(--bulma-body-color) !important;
+
+            background: var(--bulma-body-background-color);
+            color: var(--bulma-body-color);
+
+            .content {
+                --bulma-content-heading-color: var(--bulma-body-color) !important;
+
+            }
+
+        }
+
+        @media (prefers-color-scheme: dark) {
+            #team-intro {
+                --bulma-body-color: <?= get_theme_mod('team_block_text_color_dark', 'inherit') ?>;
+                --bulma-body-background-color: <?= get_theme_mod('team_block_background_dark', 'inherit') ?>;
+            }
+        }
+    </style>
+    <article id="team-intro" class="py-3">
+        <div class="content-container content">
+            <?php if ( get_theme_mod( 'team_block_image' ) ): ?>
+
+            <?php endif; ?>
+            <h2><?= get_theme_mod( 'team_block_title' ) ?></h2>
+            <?= apply_filters( 'the_content', get_theme_mod( 'team_block_text' ) ) ?>
+            <a class="button is-outlined is-fullwidth is-uppercase font-heading has-text-weight-extrabold py-2 is-size-5"
+               href="<?= get_post_type_archive_link( 'team_member' ) ?>">
+                <?= esc_html__( 'To our team members', 'cinema-press-theme' ) ?>
+            </a>
         </div>
     </article>
+
+<?php endif; ?>
+
+<?php if ( in_array( "team", get_theme_mod( 'displayed_blocks', [] ) ) ): ?>
+    <style>
+        #location-info {
+            --bulma-body-color: <?= get_theme_mod('location_block_text_color', 'inherit') ?>;
+            --bulma-body-background-color: <?= get_theme_mod('location_block_background', 'inherit') ?>;
+            --bulma-content-heading-color: var(--bulma-body-color) !important;
+
+            background: var(--bulma-body-background-color);
+            color: var(--bulma-body-color);
+
+            .content {
+                --bulma-content-heading-color: var(--bulma-body-color) !important;
+
+            }
+
+        }
+
+        @media (prefers-color-scheme: dark) {
+            #location-info {
+                --bulma-body-color: <?= get_theme_mod('location_block_text_color_dark', 'inherit') ?>;
+                --bulma-body-background-color: <?= get_theme_mod('location_block_background_dark', 'inherit') ?>;
+            }
+        }
+    </style>
+    <article id="location-info" class="py-3">
+        <div class="content-container content">
+            <?php if ( get_theme_mod( 'location_block_image' ) ): ?>
+
+            <?php endif; ?>
+            <h2><?= get_theme_mod( 'location_block_title' ) ?></h2>
+            <?= apply_filters( 'the_content', get_theme_mod( 'location_block_text' ) ) ?>
+            <a class="button is-outlined is-fullwidth is-uppercase font-heading has-text-weight-extrabold py-2 is-size-5"
+               href="<?= get_post_permalink(get_theme_mod( 'location_detail_page' )) ?>">
+                <?= esc_html__( 'More about our location', 'cinema-press-theme' ) ?>
+            </a>
+        </div>
+    </article>
+
+<?php endif; ?>
+<?php if ( in_array( "cooperations", get_theme_mod( 'displayed_blocks', [] ) ) ): ?>
+    <style>
+        #cooperation-info {
+            --bulma-body-color: <?= get_theme_mod('coop_block_text_color', 'inherit') ?>;
+            --bulma-body-background-color: <?= get_theme_mod('coop_block_background', 'inherit') ?>;
+            --bulma-content-heading-color: var(--bulma-body-color) !important;
+
+            background: var(--bulma-body-background-color);
+            color: var(--bulma-body-color);
+
+            .content {
+                --bulma-content-heading-color: var(--bulma-body-color) !important;
+
+            }
+
+        }
+
+        @media (prefers-color-scheme: dark) {
+            #cooperation-info {
+                --bulma-body-color: <?= get_theme_mod('coop_block_text_color_dark', 'inherit') ?>;
+                --bulma-body-background-color: <?= get_theme_mod('coop_block_text_color_dark', 'inherit') ?>;
+            }
+        }
+    </style>
+    <article id="cooperation-info" class="py-3">
+        <div class="content-container content">
+            <?php if ( get_theme_mod( 'coop_block_image' ) ): ?>
+
+            <?php endif; ?>
+            <h2><?= get_theme_mod( 'coop_block_title' ) ?></h2>
+            <?= apply_filters( 'the_content', get_theme_mod( 'coop_block_text' ) ) ?>
+            <a class="button is-outlined is-fullwidth is-uppercase font-heading has-text-weight-extrabold py-2 is-size-5"
+               href="<?= get_post_type_archive_link('cooperation_partner') ?>">
+                <?= esc_html__( 'More about our location', 'cinema-press-theme' ) ?>
+            </a>
+        </div>
+    </article>
+
 <?php endif; ?>
 <?php get_footer(); ?>
