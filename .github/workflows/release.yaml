@@ -96,3 +96,10 @@ jobs:
           files: |
             cinema-press.${{ github.ref_name }}.zip
             LICENSE
+
+      - name: dispatch-plugin-json-update
+        uses: peter-evans/repository-dispatch@v4
+        with:
+          event-type: theme-update
+          token: '${{ secrets.DISPATCH_PAT }}'
+          repository: cinema-press/website
