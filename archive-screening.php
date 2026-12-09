@@ -48,8 +48,11 @@ get_header();
             ?>
             <div class="movie-list mb-5">
                 <p class="movie-list-title mb-0"><?= $semester['term']->name ?></p>
-                <div class="movie-list-entries"
-                     style="max-height: 212px; overflow-y: scroll; scrollbar-width: thin;">
+                <?php if (!empty($semester['term']->description)): ?>
+                <div></div>
+                <?= apply_filters('the_content', $semester['term']->description) ?>
+                <?php endif; ?>
+                <div class="movie-list-entries">
                     <?php foreach ( $posts as $post ): setup_postdata( $post ); ?>
                         <div class="entry is-flex-direction-column is-align-items-flex-start">
                             <p class="m-0"><?php rwmb_the_value( 'screening_start', [ 'format' => CINEMA_PRESS__DATETIME_FORMAT ], $post->ID ) ?></p>
