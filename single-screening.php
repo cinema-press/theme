@@ -4,19 +4,30 @@
  */
 defined( 'ABSPATH' ) || exit;
 
+use CinemaPress\post_types\Admission_Type;
 use CinemaPress\post_types\Movie;
 use CinemaPress\post_types\Screening;
+
+$fmt = new NumberFormatter( 'de_DE', NumberFormatter::CURRENCY );
 
 
 get_header();
 $movie = get_post( rwmb_meta( 'movie' ) );
 ?>
-<main class="content-container mt-3">
-    <header class="is-flex is-justify-content-space-between ">
-        <p><?= esc_html__( 'Screening starts', 'cinema-press-theme' ) ?></p>
-        <p><?php rwmb_the_value( 'screening_start', [ 'format' => CINEMA_PRESS__DATETIME_FORMAT ] ) ?></p>
+<main class="content-container">
+    <hr class="mb-2 mt-0" style="height: 0">
+    <header>
+        <div class="is-flex is-justify-content-space-between ">
+            <p><?= esc_html__( 'Screening starts', 'cinema-press-theme' ) ?></p>
+            <p><?php rwmb_the_value( 'screening_start', [ 'format' => CINEMA_PRESS__DATETIME_FORMAT ] ) ?></p>
+        </div>
+        <hr class="my-2">
+        <div class="is-flex is-justify-content-space-between">
+            <p><?= esc_html__( 'Admission Fee', 'cinema-press-theme' ) ?></p>
+            <p><?= join("/",array_map(function ($type) use ( $fmt ) { return $fmt->formatCurrency(Admission_Type::fee($type), "EUR"); }, Screening::admission_types())) ?></p>
+        </div>
     </header>
-    <hr>
+    <hr class="my-2">
     <div class="content">
         <div>
             <h1 class="mb-1 font-heading is-uppercase"><?= Movie::title( $movie ) ?></h1>
@@ -162,7 +173,7 @@ $available_proposer_types = array_filter( $available_proposer_types, function ( 
                     <?php
                     $query = new WP_Query( array(
                             'post_type'      => 'screening',
-                            'posts_per_page' => count($proposers) * 3,
+                            'posts_per_page' => count( $proposers ) * 3,
                             'post__not_in'   => array( $post->ID ),
                             'meta_query'     => array(
                                     'relation' => 'AND',
